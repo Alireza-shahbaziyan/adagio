@@ -1,6 +1,8 @@
 import { Post } from "@/types/posts";
 import Image from "next/image";
 import Link from "next/link";
+import { getPostCategoryLabel } from "@/lib/blog";
+import { toGregorianIso } from "@/lib/seo/dates";
 import { formatDate } from "./formatDate";
 
 export default function BlogPostCard({
@@ -10,6 +12,10 @@ export default function BlogPostCard({
   post: Post;
   featured?: boolean;
 }) {
+  const categoryLabel = getPostCategoryLabel({
+    category: post.category,
+  });
+
   return (
     <article className="group h-full">
       <Link
@@ -40,9 +46,9 @@ export default function BlogPostCard({
           />
 
           {/* Category */}
-          {post.category && (
+          {categoryLabel && (
             <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
-              {post.category}
+              {categoryLabel}
             </span>
           )}
 
@@ -56,7 +62,7 @@ export default function BlogPostCard({
         {/* Content */}
         <div className="flex flex-1 flex-col p-5 md:p-6">
           <div className="mb-4 flex items-center gap-3 text-xs text-muted-foreground">
-            <time dateTime={post.published_at}>
+            <time dateTime={toGregorianIso(post.published_at) ?? undefined}>
               {formatDate(post.published_at)}
             </time>
 

@@ -14,6 +14,12 @@ import { CustomerGalleryItem, GalleryResponse } from "@/types/gallery";
 import { Metadata } from "next";
 import { Post, PostsResponse } from "@/types/posts";
 import BlogPostCard from "@/components/blog/BlogPostCard";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createHomePageNode,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
 // import ErrorPage from "./error";
 export const revalidate = 900; // 15 min;
 
@@ -37,48 +43,12 @@ const REVIEWS = [
   },
 ];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "آداجیو | خرید تیشرت موسیقی و طرح‌های مینیمال هنری",
-
   description:
     "فروشگاه آداجیو؛ خرید تیشرت‌های موسیقی با طراحی مینیمال و هنری، الهام گرفته از خوانندگان و گروه‌های محبوب. تیشرت‌های باکیفیت با چاپ ماندگار و ارسال سریع.",
-
-  alternates: {
-    canonical: "/",
-  },
-
-  openGraph: {
-    title: "آداجیو | تیشرت‌هایی که موسیقی را می‌پوشید",
-
-    description:
-      "تیشرت‌های مینیمال با الهام از دنیای موسیقی؛ طراحی خاص، کیفیت بالا و سبک متفاوت.",
-
-    url: "/",
-
-    siteName: "Adagio",
-
-    locale: "fa_IR",
-
-    type: "website",
-
-    images: [
-      {
-        url: "/og-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Adagio Music T-Shirts",
-      },
-    ],
-  },
-
-  twitter: {
-    card: "summary_large_image",
-
-    title: "آداجیو | تیشرت‌های موسیقی مینیمال",
-
-    description: "فروش تیشرت‌های هنری و موسیقی با طراحی خاص.",
-  },
-};
+  path: "/",
+});
 
 export default async function Home() {
   // get products from api
@@ -121,7 +91,7 @@ export default async function Home() {
   );
 
     const lastestProductResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=falsepage=1&page_size=4`,
+    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=false&page=1&page_size=4`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -153,6 +123,10 @@ export default async function Home() {
       lang="fa"
       className="relative min-h-screen overflow-x-hidden bg-primary-foreground text-white"
     >
+      <JsonLd
+        id="home-jsonld"
+        data={createJsonLdGraph([createHomePageNode()])}
+      />
       <Navbar variant="home" />
 
       <Hero />

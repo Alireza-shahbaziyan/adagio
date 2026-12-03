@@ -31,7 +31,7 @@ export default function ProductCard({
   
   return (
     <Link
-      href={`/store/products/${product.slug}`}
+      href={`/products/${product.slug}`}
       className="block overflow-hidden rounded-[20px] bg-card hover:bg-zinc-800"
     >
       <div className="relative aspect-4/5 overflow-hidden bg-[#111111]">

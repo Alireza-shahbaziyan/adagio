@@ -1,12 +1,17 @@
+import type { Metadata } from "next";
+
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import Navbar from "@/components/Navbar/Navbar";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import { TERMS_PATH } from "@/lib/seo/site";
 
-export const metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "قوانین و مقررات | ADAGIO",
   description:
     "مطالعه قوانین و مقررات استفاده از فروشگاه اینترنتی ADAGIO، شرایط خرید، ارسال، مرجوعی و حفظ حریم مشتریان.",
-};
+  path: TERMS_PATH,
+});
 
 export default function TermsPage() {
   return (

@@ -4,13 +4,13 @@ import Navbar from "@/components/Navbar/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import ProfileView from "@/components/Profile/ProfileView";
-import { frontend } from "@/utils/getURL";
 
 export const metadata: Metadata = {
   title: "پروفایل من | آداجیو",
   description: "اطلاعات حساب کاربری خود را مشاهده و ویرایش کنید.",
-  alternates: {
-    canonical: `${frontend}/profile`,
+  robots: {
+    index: false,
+    follow: false,
   },
 };
 

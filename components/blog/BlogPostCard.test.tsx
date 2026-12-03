@@ -30,7 +30,7 @@ describe("BlogPostCard", () => {
     expect(
       screen.getByRole("heading", { name: post.title }),
     ).toBeInTheDocument();
-    expect(screen.getByText(post.category)).toBeInTheDocument();
+    expect(screen.getByText("موسیقی")).toBeInTheDocument();
     expect(screen.getByText(post.excerpt)).toBeInTheDocument();
   });
 

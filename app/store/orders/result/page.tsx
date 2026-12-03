@@ -5,6 +5,10 @@ import { AlertTriangle } from "lucide-react";
 
 export const metadata = {
   title: "خطا در پرداخت",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default async function PaymentErrorPage() {

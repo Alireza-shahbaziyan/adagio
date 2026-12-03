@@ -5,21 +5,45 @@ from "./fonts/fontsConfig";
 import { Providers } from "@/lib/providers";
 import Toast from "@/components/Toast";
 import { cn } from "@/lib/utils";
-import { frontend, referer } from "@/utils/getURL";
+import {
+  canonicalUrl,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_NAME_FA,
+  SITE_URL,
+} from "@/lib/seo/site";
 import "./globals.css";
 
-
-const metadataBaseUrl = referer ?? frontend;
-
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "آداجیو | Adagio",
-  description: "فروشگاه لباس آداجیو | Adagio",
-  metadataBase: metadataBaseUrl ? new URL(metadataBaseUrl) : undefined,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME_FA }],
   robots: {
     index: true,
     follow: true,
   },
-
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "fa_IR",
+    url: canonicalUrl("/"),
+    title: "آداجیو | Adagio",
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: canonicalUrl("/og"),
+        alt: "ADAGIO",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "آداجیو | Adagio",
+    description: SITE_DESCRIPTION,
+    images: [canonicalUrl("/og")],
+  },
 };
 
 export default function RootLayout({

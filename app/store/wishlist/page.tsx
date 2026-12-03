@@ -3,13 +3,13 @@ import Navbar from "@/components/Navbar/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import WishlistView from "@/components/Wishlist/WishlistView";
-import { frontend } from "@/utils/getURL";
 
 export const metadata: Metadata = {
   title: "علاقه‌مندی‌ها | آداجیو",
   description: "محصولاتی که به علاقه‌مندی‌هایت اضافه کرده‌ای را مرور کن.",
-  alternates: {
-    canonical: `${frontend}/wishlist`,
+  robots: {
+    index: false,
+    follow: false,
   },
 };
 

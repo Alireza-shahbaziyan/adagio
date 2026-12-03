@@ -3,15 +3,15 @@ import Navbar from "@/components/Navbar/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import CartView from "@/components/CartView";
-import { frontend } from "@/utils/getURL";
 
 import CartNavigation from "@/components/Navbar/CartNavigation";
 
 export const metadata: Metadata = {
   title: "سبد خرید | آداجیو",
   description: "محصولات انتخاب‌شده خود را بررسی کنید و سفارش خود را ثبت کنید.",
-  alternates: {
-    canonical: `${frontend}/cart`,
+  robots: {
+    index: false,
+    follow: false,
   },
 };
 

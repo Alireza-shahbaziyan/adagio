@@ -1,6 +1,6 @@
 import { ProductsResponse } from "@/types/products";
 import { CollectionResponse } from "@/types/collections";
-import { Collection } from "@/types/singleProduct";
+import { Collection, Product } from "@/types/singleProduct";
 import { Callection } from "@/types/singleCollection";
 import { backend } from "@/utils/getURL";
 
@@ -61,8 +61,13 @@ export async function getStoreProducts({
   const trimmedSearch = search?.trim();
   if (trimmedSearch) query.set("search", trimmedSearch);
 
+  const tags = ["products"];
+
+  if (collectionSlug) tags.push(`collection:${collectionSlug}`);
+  if (category) tags.push(`category:${category}`);
+
   const res = await fetch(`${backend}/api/products/?${query.toString()}`, {
-    next: { revalidate: 300 },
+    next: { revalidate: 300, tags },
   });
 
   if (!res.ok) throw new Error("Failed to fetch products");
@@ -73,7 +78,7 @@ export async function getStoreProducts({
 export async function getStoreCollections(): Promise<Collection[]> {
   const res = await fetch(
     `${backend}/api/collections/?ordering=slug&page=1&page_size=100`,
-    { next: { revalidate: 60 * 60 } },
+    { next: { revalidate: 300, tags: ["collections"] } },
   );
 
   if (!res.ok) return [];
@@ -82,14 +87,73 @@ export async function getStoreCollections(): Promise<Collection[]> {
   return data.results;
 }
 
-export async function getCollectionBySlug(slug: string): Promise<Callection | null> {
-  const res = await fetch(`${backend}/api/collections/${slug}`, {
-    next: { revalidate: 300 },
-  });
+export async function getStoreCategories(): Promise<Collection[]> {
+  const res = await fetch(
+    `${backend}/api/categories/?ordering=slug&page=1&page_size=100`,
+    { next: { revalidate: 300, tags: ["categories"] } },
+  );
+
+  if (!res.ok) return [];
+
+  const data: CollectionResponse = await res.json();
+  return data.results;
+}
+
+export async function getCollectionBySlug(
+  slug: string,
+): Promise<Callection | null> {
+  const res = await fetch(
+    `${backend}/api/collections/${encodeURIComponent(slug)}`,
+    {
+      next: {
+        revalidate: 300,
+        tags: ["collections", `collection:${slug}`],
+      },
+    },
+  );
 
   if (!res.ok) return null;
 
   return res.json();
+}
+
+export async function getCategoryBySlug(
+  slug: string,
+): Promise<Callection | null> {
+  const res = await fetch(
+    `${backend}/api/categories/${encodeURIComponent(slug)}`,
+    {
+      next: {
+        revalidate: 300,
+        tags: ["categories", `category:${slug}`],
+      },
+    },
+  );
+
+  if (!res.ok) return null;
+
+  return res.json();
+}
+
+export async function getProductBySlug(
+  slug: string,
+  options: { fresh?: boolean } = {},
+): Promise<Product | null> {
+  const res = await fetch(
+    `${backend}/api/products/${encodeURIComponent(slug)}`,
+    options.fresh
+      ? { cache: "no-store" }
+      : {
+          next: {
+            revalidate: 300,
+            tags: ["products", `product:${slug}`],
+          },
+        },
+  );
+
+  if (!res.ok) return null;
+
+  return res.json() as Promise<Product>;
 }
 
 export type StoreQueryState = {

@@ -4,11 +4,21 @@ import Navbar from "@/components/Navbar/Navbar";
 import Image from "next/image";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createAboutPageNodes,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
+import { ABOUT_PATH } from "@/lib/seo/site";
+
+export const metadata: Metadata = createSeoMetadata({
   title: "درباره آداجیو",
   description:
     "آداجیو برندی الهام‌گرفته از موسیقی، هنر و مینیمالیسم است. تیشرت‌هایی برای کسانی که موسیقی را زندگی می‌کنند.",
-};
+  path: ABOUT_PATH,
+  imageAlt: "درباره آداجیو",
+});
 
 const values = [
   {
@@ -31,6 +41,10 @@ const values = [
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-black text-white">
+      <JsonLd
+        id="about-jsonld"
+        data={createJsonLdGraph(createAboutPageNodes())}
+      />
       <Navbar variant="home" />
 
       {/* Hero */}

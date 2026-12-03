@@ -2,39 +2,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import BlogPostCard from "@/components/blog/BlogPostCard";
+import EmptyState from "@/components/blog/EmptyState";
 import FeaturedPostHero from "@/components/blog/FeaturedPostHero";
 import PopularPostItem from "@/components/blog/PopularPostItem";
-import { Post, PostsResponse } from "@/types/posts";
 import SectionHeader from "@/components/blog/SectionHeader";
-import EmptyState from "@/components/blog/EmptyState";
-import { referer } from "@/utils/getURL";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createBlogListingNodes,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
+import { BLOG_PATH } from "@/lib/seo/site";
+import { Post, PostsResponse } from "@/types/posts";
+import { backend } from "@/utils/getURL";
 
-const API_URL = `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/blog/posts/`;
+export const revalidate = 300;
 
+const API_URL = `${backend}/api/blog/posts/`;
 
-
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "مجله آداجیو | مقالات موسیقی، مد و فرهنگ پاپ",
   description:
     "مجله آداجیو؛ مجموعه‌ای از مقالات درباره موسیقی، هنرمندان، فرهنگ پاپ، استایل و داستان پشت محصولات آداجیو.",
-  alternates: {
-    canonical: `${referer}/blog`,
-  },
-  openGraph: {
-    title: "مجله آداجیو | موسیقی، مد و فرهنگ پاپ",
-    description:
-      "مقالات آداجیو درباره موسیقی، هنرمندان، فرهنگ پاپ و استایل.",
-    url: `${referer}/blog`,
-    siteName: "ADAGIO",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "مجله آداجیو | موسیقی، مد و فرهنگ پاپ",
-    description:
-      "مقالات آداجیو درباره موسیقی، هنرمندان، فرهنگ پاپ و استایل.",
-  },
-};
+  path: BLOG_PATH,
+});
 
 async function getPosts(
   params: Record<string, string>
@@ -46,7 +37,10 @@ async function getPosts(
 
   try {
     const response = await fetch(`${API_URL}?${searchParams.toString()}`, {
-      cache: "default",
+      next: {
+        revalidate: 300,
+        tags: ["posts"],
+      },
     });
 
     if (!response.ok) {
@@ -91,43 +85,19 @@ export default async function BlogPage() {
     }),
   ]);
 
-  const allPosts = [
-    ...latestPosts,
-    ...popularPosts,
-    ...tshirtPosts,
-    ...featuredPosts,
-    ...weeklyBestPosts,
-  ];
-
-  const uniquePosts = Array.from(
-    new Map(allPosts.map((post) => [post.id, post])).values()
+  // Mirror the visible section order, keeping only posts that actually
+  // appear on this page. The first featured post becomes the hero.
+  const displayedPosts = Array.from(
+    new Map(
+      [
+        ...featuredPosts.slice(0, 6),
+        ...weeklyBestPosts.slice(0, 6),
+        ...latestPosts.slice(0, 6),
+        ...popularPosts.slice(0, 6),
+        ...tshirtPosts.slice(0, 6),
+      ].map((post) => [post.id, post]),
+    ).values(),
   );
-
-  const blogJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Blog",
-    name: "مجله آداجیو",
-    description:
-      "مجله آداجیو درباره موسیقی، فرهنگ پاپ، هنرمندان، استایل و داستان محصولات.",
-    url: `${referer}/blog`,
-    publisher: {
-      "@type": "Organization",
-      name: "ADAGIO",
-      url: referer,
-    },
-    blogPost: uniquePosts.slice(0, 20).map((post) => ({
-      "@type": "BlogPosting",
-      headline: post.title,
-      description: post.excerpt,
-      url: `${referer}/blog/${post.slug}`,
-      image: post.featured_image,
-      datePublished: post.published_at,
-      author: {
-        "@type": "Person",
-        name: post.author,
-      },
-    })),
-  };
 
   // The first featured post becomes the editorial hero of the page.
   const heroPost = featuredPosts[0] ?? null;
@@ -138,13 +108,30 @@ export default async function BlogPage() {
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      {/* Structured Data */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(blogJsonLd),
-        }}
+      <JsonLd
+        id="blog-jsonld"
+        data={createJsonLdGraph(
+          createBlogListingNodes(displayedPosts),
+        )}
       />
+
+      <nav
+        aria-label="مسیر صفحه"
+        className="mx-auto max-w-7xl px-5 pt-8 md:px-8"
+      >
+        <ol className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <li>
+            <Link
+              href="/"
+              className="transition-colors hover:text-foreground"
+            >
+              خانه
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li className="text-foreground">مجله آداجیو</li>
+        </ol>
+      </nav>
 
       {/* Hero */}
       <section

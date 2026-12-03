@@ -53,7 +53,7 @@ export default function BestSellersCarousel({
         {products.map((p) => (
           <Link
             key={p.id}
-            href={`/store/products/${p.slug}`}
+            href={`/products/${p.slug}`}
             style={{ scrollSnapAlign: "start" }}
             className="group block flex-[0_0_clamp(240px,28vw,320px)] overflow-hidden rounded-[20px] bg-[#181818]"
           >

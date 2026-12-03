@@ -18,6 +18,8 @@ export default function CollectionsShowcase({
   h1?: string;
 }) {
   const trimmedSearch = search?.trim();
+  const detailBase =
+    typeCard === "categories" ? "/categories" : "/collections";
 
   return (
     <section className="mx-auto max-w-350 px-5 pb-24 md:px-16 md:pb-40 pt-12">
@@ -78,7 +80,7 @@ export default function CollectionsShowcase({
               key={collection.id}
               style={{ transitionDelay: `${Math.min(i, 8) * 70}ms` }}
             >
-              <CollectionCard link={`/store/${typeCard}/${collection.slug}`} collection={collection} />
+              <CollectionCard link={`${detailBase}/${collection.slug}`} collection={collection} />
             </Reveal>
           ))}
         </div>

@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
-import { referer } from "@/utils/getURL";
+import type { Metadata } from "next";
+
 import ProductDetail from "@/components/ProductPage/ProductDetail";
-import { Product } from "@/types/singleProduct";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createSeoMetadata, createNoIndexMetadata } from "@/lib/seo/metadata";
+import {
+  createJsonLdGraph,
+  createProductPageNodes,
+} from "@/lib/seo/schema";
+import { productPath } from "@/lib/seo/site";
+import { getProductBySlug } from "@/lib/store";
 import type {
   Product as ProductSummary,
   ProductsResponse,
 } from "@/types/products";
-import { Metadata } from "next";
-import { ProductJsonLd } from "@/components/seo/ProductJsonLd";
+
+export const revalidate = 300;
 
 type Props = {
   params: Promise<{
@@ -15,113 +23,79 @@ type Props = {
   }>;
 };
 
-async function getProduct(slug: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL;
-  const res = await fetch(`${baseUrl}/api/products/${slug}`, {
-    next: {
-      revalidate: 3600,
-    },
-  });
-
-  if (!res.ok) {
-    return null;
-  }
-
-  return res.json();
-}
-
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-
-  const product: Product = await getProduct(slug);
-  const meta = product.meta_tag;
-  if (!product) {
-    return {
-      title: "محصول پیدا نشد | آداجیو",
-    };
-  }
-  return {
-    title: meta?.title ?? "تیشرت باکسی اورسایز | ADAGIO",
-
-    description: meta?.description??"تیشرت باکسی اورسایز | ADAGIO",
-
-    alternates: {
-      canonical: meta?.canonical_url??`${referer}/store/products/${product.slug}`,
-    },
-
-    robots: {
-      index: meta?.is_indexable??false,
-      follow: meta?.is_indexable ??false,
-    },
-
-    openGraph: {
-      title: meta?.og_title??"تیشرت باکسی اورسایز | ADAGIO",
-      description: meta?.og_description??"تیشرت باکسی اورسایز | ADAGIO",
-      url: meta?.canonical_url??`${referer}/store/products/${product.slug}`,
-      type: "website",
-
-      images: [
-        {
-          url: meta?.og_image??null,
-          alt: product?.title ??null,
-        },
-      ],
-    },
-
-    twitter: {
-      card:
-        meta?.twitter_card === "summary_large_image"
-          ? "summary_large_image"
-          : "summary",
-
-      title: meta?.og_title,
-      description: meta?.og_description,
-
-      images: [meta?.og_image],
-    },
-  };
-}
-
-export default async function ProductPage({
+export async function generateMetadata({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+}: Props): Promise<Metadata> {
   const { slug } = await params;
-  const baseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL;
+  const product = await getProductBySlug(slug);
 
-  const response = await fetch(`${baseUrl}/api/products/${slug}`, {
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
+  if (!product) {
+    return createNoIndexMetadata(
+      "محصول پیدا نشد | آداجیو",
+      "این محصول در فروشگاه آداجیو وجود ندارد.",
+    );
+  }
+
+  const meta = product.meta_tag;
+  const isIndexable =
+    product.status === "active" && meta?.is_indexable !== false;
+  const description =
+    meta?.description ||
+    product.short_description ||
+    product.description ||
+    product.title;
+  const twitterCard =
+    meta?.twitter_card === "summary" ||
+    meta?.twitter_card === "summary_large_image" ||
+    meta?.twitter_card === "player" ||
+    meta?.twitter_card === "app"
+      ? meta.twitter_card
+      : undefined;
+
+  return createSeoMetadata({
+    title: meta?.title || `${product.title} | آداجیو`,
+    description,
+    path: productPath(product.slug),
+    image: meta?.og_image || product.images?.[0]?.image,
+    imageAlt: product.title,
+    twitterCard,
+    robots: {
+      index: isIndexable,
+      follow: true,
     },
-    cache: "no-store",
   });
+}
 
-  if (!response.ok) notFound();
-  const product = (await response.json()) as Product;
+export default async function ProductPage({ params }: Props) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug, { fresh: true });
+
   if (!product) notFound();
 
   let recommended: ProductSummary[] = [];
-  const urlForRecommendedProducts = product.collections?
-  `${baseUrl}/api/products/?collections=${product.collections[0].slug}&page=1&page_size=4`
-  :`${baseUrl}/api/products/?page=1&page_size=4`
+  const baseUrl = process.env.NEXT_PUBLIC_BACKEND_BASE_URL;
+  const collectionSlug = product.collections?.[0]?.slug;
+
   try {
-    const listResponse = await fetch(urlForRecommendedProducts,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        next: {
-          revalidate: 60 * 10,
-        },
+    const query = collectionSlug
+      ? `collections=${encodeURIComponent(collectionSlug)}&page=1&page_size=4`
+      : "page=1&page_size=4";
+    const list = await fetch(`${baseUrl}/api/products/?${query}`, {
+      next: {
+        revalidate: 300,
+        tags: [
+          "products",
+          ...(collectionSlug
+            ? [`collection:${collectionSlug}`]
+            : []),
+        ],
       },
-    );
-    if (listResponse.ok) {
-      const list = (await listResponse.json()) as ProductsResponse;
-      recommended = (list.results ?? [])
-        .filter((p) => p.slug !== slug)
+    });
+
+    if (list.ok) {
+      const data = (await list.json()) as ProductsResponse;
+      recommended = (data.results ?? [])
+        .filter((item) => item.slug !== slug)
         .slice(0, 3);
     }
   } catch {
@@ -130,8 +104,11 @@ export default async function ProductPage({
 
   return (
     <>
-      <ProductJsonLd product={product} />
-      <ProductDetail product={product} recommended={recommended} />;
+      <JsonLd
+        id="product-jsonld"
+        data={createJsonLdGraph(createProductPageNodes(product))}
+      />
+      <ProductDetail product={product} recommended={recommended} />
     </>
   );
 }

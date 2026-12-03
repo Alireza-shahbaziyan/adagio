@@ -26,6 +26,7 @@ import ProductAccordion from "./ProductAccordion";
 import ProductMobileBar from "./ProductMobileBar";
 
 import { formatPrice } from "@/lib/utils";
+import { categoryPath } from "@/lib/seo/site";
 import Link from "next/link";
 
 
@@ -225,7 +226,7 @@ const handleAddToCart = () => {
 
       <div className="mx-auto max-w-350 px-5 pt-8 md:px-16 md:pt-12">
         <ProductBreadcrumb
-          categorys={product.collections}
+          category={product.category}
           collections={product.collections}
           productTitle={product.title}
         />
@@ -302,7 +303,7 @@ const handleAddToCart = () => {
             />
             <p className="py-2 text-sm">
               دسته بندی : 
-            <Link className="mx-2 underline hover:text-gray-500" href={`/store/categories/${product.category.slug}`}>{product.category.title}</Link>
+            <Link className="mx-2 underline hover:text-gray-500" href={categoryPath(product.category.slug)}>{product.category.title}</Link>
             </p>
             
             <ProductAccordion

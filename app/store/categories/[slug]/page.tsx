@@ -2,14 +2,29 @@ import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import Navbar from "@/components/Navbar/Navbar";
 import ProductCard from "@/components/ProductCard/ProductCard";
-import { getStoreProducts } from "@/lib/store";
-import { CollectionResponse } from "@/types/collections";
-import { Callection } from "@/types/singleCollection";
-import { backend } from "@/utils/getURL";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createNoIndexMetadata, createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createBreadcrumbNode,
+  createCollectionPageNode,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
+import {
+  CATEGORIES_PATH,
+  categoryPath,
+  productPath,
+} from "@/lib/seo/site";
+import {
+  getCategoryBySlug,
+  getStoreCategories,
+  getStoreProducts,
+} from "@/lib/store";
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+export const revalidate = 300;
 
 type Props = {
   params: Promise<{
@@ -17,41 +32,41 @@ type Props = {
   }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: Props): Promise<Metadata> {
   const { slug } = await params;
+  const category = await getCategoryBySlug(slug);
 
-  return {
-    title: `خرید تیشرت ${slug} | آداجیو`,
-    description: `خرید انواع تیشرت ${slug} با کیفیت چاپ و پارچه ممتاز از فروشگاه آداجیو. مشاهده جدیدترین مدل‌ها، ارسال سریع و تضمین کیفیت.`,
-    alternates: {
-      canonical: `/categories/${slug}`,
-    },
+  if (!category) {
+    return createNoIndexMetadata(
+      "دسته‌بندی پیدا نشد | آداجیو",
+      "این دسته‌بندی در فروشگاه آداجیو وجود ندارد.",
+    );
+  }
+
+  const title = `خرید تیشرت ${category.title} | آداجیو`;
+  const description =
+    category.short_description ||
+    `خرید محصولات دسته‌بندی ${category.title} با کیفیت چاپ و پارچه ممتاز از فروشگاه آداجیو.`;
+
+  return createSeoMetadata({
+    title,
+    description,
+    path: categoryPath(category.slug),
+    image: category.image,
+    imageAlt: category.title,
     robots: {
-      index: true,
+      index: category.is_active,
       follow: true,
     },
-    openGraph: {
-      title: `خرید تیشرت ${slug} | آداجیو`,
-      description: `جدیدترین تیشرت‌های ${slug} با طراحی خاص و کیفیت بالا در فروشگاه آداجیو.`,
-      url: `/categories/${slug}`,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `خرید تیشرت ${slug} | آداجیو`,
-      description: `جدیدترین تیشرت‌های ${slug} با طراحی خاص و کیفیت بالا در فروشگاه آداجیو.`,
-    },
-  };
+  });
 }
 
 export async function generateStaticParams() {
-  const res = await fetch(`${backend}/api/categories/?page=1&page_size=100`);
+  const categories = await getStoreCategories();
 
-  if (!res.ok) return [];
-
-  const collections: CollectionResponse = await res.json();
-
-  return collections.results.map((item) => ({
+  return categories.map((item) => ({
     slug: item.slug,
   }));
 }
@@ -63,20 +78,44 @@ export default async function Page({
 }) {
   const { slug } = await params;
 
-  const [collection, products] = await Promise.all([
-    fetch(`${backend}/api/categories/${slug}`, {
-      next: { revalidate: 300 },
-    }).then((res) => {
-      if (!res.ok) notFound();
-      return res.json() as Promise<Callection>;
-    }),
-    getStoreProducts({ category: slug, page: "1", pageSize: 6 }).catch(
-      () => null,
-    ),
+  const [category, products] = await Promise.all([
+    getCategoryBySlug(slug),
+    getStoreProducts({
+      category: slug,
+      page: "1",
+      pageSize: 6,
+    }).catch(() => null),
   ]);
+
+  if (!category) notFound();
+
+  const productItems = (products?.results ?? []).map((product) => ({
+    name: product.title,
+    path: productPath(product.slug),
+  }));
+  const breadcrumb = createBreadcrumbNode([
+    { name: "خانه", path: "/" },
+    { name: "دسته‌بندی‌ها", path: CATEGORIES_PATH },
+    { name: category.title, path: categoryPath(category.slug) },
+  ]);
+  const breadcrumbId =
+    typeof breadcrumb["@id"] === "string"
+      ? breadcrumb["@id"]
+      : undefined;
+  const categoryPage = createCollectionPageNode({
+    name: category.title,
+    description: category.short_description || category.description,
+    path: categoryPath(category.slug),
+    items: productItems,
+    breadcrumbId,
+  });
 
   return (
     <main className="relative overflow-hidden bg-light-in-dark text-white">
+      <JsonLd
+        id="category-jsonld"
+        data={createJsonLdGraph([breadcrumb, categoryPage])}
+      />
       <Navbar variant="default" />
       {/* background */}
       <div
@@ -95,7 +134,7 @@ export default async function Page({
           <span className="mx-2">/</span>
 
           <Link
-            href="/sotre/categories"
+            href={CATEGORIES_PATH}
             className="transition hover:text-white"
           >
             دسته بندی ها
@@ -103,7 +142,7 @@ export default async function Page({
 
           <span className="mx-2">/</span>
 
-          <span className="text-neutral-300">{collection.title}</span>
+          <span className="text-neutral-300">{category.title}</span>
         </div>
 
         {/* Hero */}
@@ -114,24 +153,24 @@ export default async function Page({
           </p>
 
           <h1 className="text-4xl font-semibold leading-14 tracking-tight md:text-7xl">
-            {collection.title}
+            {category.title}
           </h1>
 
-          {collection.short_description && (
+          {category.short_description && (
             <p className="mt-8 max-w-2xl leading-8 text-neutral-300">
-              {collection.short_description}
+              {category.short_description}
             </p>
           )}
         </section>
 
         {/* Hero image */}
 
-        {collection.image && (
+        {category.image && (
           <section className="mt-12 md:mt-16">
             <div className="relative aspect-21/9 w-full overflow-hidden rounded-3xl border border-white/10">
               <Image
-                src={collection.image}
-                alt={collection.title}
+                src={category.image}
+                alt={category.title}
                 fill
                 sizes="(max-width: 1280px) 100vw, 1280px"
                 priority
@@ -143,7 +182,7 @@ export default async function Page({
 
         {/* Description */}
 
-        {collection.description && (
+        {category.description && (
           <section className="mt-24 grid gap-8 lg:grid-cols-12">
             <div className="lg:col-span-3">
               <h2 className="text-end text-sm uppercase tracking-[0.4em] text-neutral-500">
@@ -154,7 +193,7 @@ export default async function Page({
             <div className="lg:col-span-9">
               <div className="rounded-3xl border border-white/10 bg-white/3 p-8 backdrop-blur-sm">
                 <p className="whitespace-pre-line leading-9 text-neutral-300">
-                  {collection.description}
+                  {category.description}
                 </p>
               </div>
             </div>
@@ -163,15 +202,15 @@ export default async function Page({
 
         {/* Children */}
 
-        {collection.children.length > 0 && (
+        {category.children.length > 0 && (
           <section className="mt-24">
             <h2 className="mb-8 text-2xl font-semibold">Categories</h2>
 
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {collection.children.map((child) => (
+              {category.children.map((child) => (
                 <Link
                   key={child.id}
-                  href={`/collections/${child.slug}`}
+                  href={categoryPath(child.slug)}
                   className="group overflow-hidden rounded-3xl border border-white/10 bg-white/3 transition-all
                                  duration-300 hover:border-white/30 hover:bg-white/6"
                 >
@@ -221,7 +260,6 @@ export default async function Page({
                 <ProductCard
                   key={product.id}
                   product={product}
-                  
                   priority={i === 0}
                 />
               ))}

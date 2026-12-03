@@ -1,15 +1,27 @@
-import { frontend } from "@/utils/getURL";
 import type { MetadataRoute } from "next";
 
+import { SITE_URL } from "@/lib/seo/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/store/cart", "/store/wishlist", "/login", "/api/"],
-    },
-    sitemap: `${frontend}/sitemap.xml`,
-    host: frontend,
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/login",
+          "/profile",
+          "/cart",
+          "/wishlist",
+          "/store/cart",
+          "/store/wishlist",
+          "/store/orders",
+          "/orders",
+        ],
+      },
+    ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

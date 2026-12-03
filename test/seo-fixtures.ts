@@ -1,0 +1,183 @@
+import type { PostDetail } from "@/types/posts";
+import type { Product } from "@/types/singleProduct";
+
+export const productFixture: Product = {
+  id: 1,
+  title: "تیشرت بیسیک مشکی",
+  slug: "basic-black-tshirt",
+  short_description: "تیشرت باکسی بیسیک مشکی",
+  description: "توضیحات واقعی محصول از بک‌اند.",
+  status: "active",
+  published_at: "1404-10-17T15:25:18+03:25:44",
+  featured: true,
+  collections: [
+    {
+      id: 4,
+      title: "کالکشن بیسیک",
+      slug: "basic",
+      short_description: "کالکشن بیسیک",
+      image: "https://api.adagiostyle.ir/media/collection.webp",
+      image_dark: null,
+      is_active: true,
+      parent: null,
+    },
+  ],
+  category: {
+    id: 2,
+    title: "تیشرت و پولوشرت زنانه و مردانه",
+    slug: "t-shirts-and-polo-shirts",
+    short_description: "دسته‌بندی تیشرت",
+    image: "https://api.adagiostyle.ir/media/category.webp",
+    is_active: true,
+    parent: null,
+  },
+  images: [
+    {
+      id: 22,
+      image:
+        "https://api.adagiostyle.ir/media/catalog/products/one.webp",
+      media_kind: "gallery",
+      caption: "تصویر اول",
+      alt_text: "تصویر اول",
+      is_primary: false,
+    },
+    {
+      id: 2,
+      image:
+        "https://api.adagiostyle.ir/media/catalog/products/two.webp",
+      media_kind: "gallery",
+      caption: "تصویر دوم",
+      alt_text: "تصویر دوم",
+      is_primary: true,
+    },
+  ],
+  audio: null,
+  variants: [
+    {
+      id: 19,
+      sku: "1-4-2E2139",
+      size: {
+        name: "XL",
+        label: "XL",
+        attributes: [],
+      },
+      size_name: "XL",
+      price: 1_540_000,
+      compare_price: 2_460_000,
+      stock: 10,
+      is_active: true,
+    },
+    {
+      id: 57,
+      sku: "1-8-03B919",
+      size: {
+        name: "L",
+        label: "L",
+        attributes: [],
+      },
+      size_name: "L",
+      price: 1_230_000,
+      compare_price: 2_460_000,
+      stock: 0,
+      is_active: true,
+    },
+    {
+      id: 58,
+      sku: "inactive-sku",
+      size: null,
+      size_name: "M",
+      price: 1_000_000,
+      compare_price: null,
+      stock: 50,
+      is_active: false,
+    },
+  ],
+  is_in_wishlist: false,
+  meta_tag: {
+    title: "تیشرت بیسیک مشکی",
+    description: "تیشرت بیسیک مشکی آداجیو",
+    canonical_url:
+      "https://adagiostyle.ir/store/products/basic-black-tshirt",
+    is_indexable: true,
+    og_title: "تیشرت بیسیک مشکی",
+    og_description: "تیشرت بیسیک مشکی آداجیو",
+    og_image:
+      "https://api.adagiostyle.ir/media/seo/og/product.webp",
+    twitter_card: "summary_large_image",
+  },
+  json_ld: {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: "تیشرت بیسیک مشکی",
+    description: "توضیحات واقعی محصول از بک‌اند.",
+    url: "https://adagiostyle.ir/store/products/basic-black-tshirt",
+    image: [],
+    brand: { "@type": "Brand", name: "Adagio" },
+    category: "تیشرت",
+    offers: {
+      "@type": "AggregateOffer",
+      url: "https://adagiostyle.ir/store/products/basic-black-tshirt",
+      priceCurrency: "IRT",
+      lowPrice: "1230000",
+      highPrice: "1540000",
+      offerCount: 2,
+      availability: "https://schema.org/InStock",
+    },
+  },
+  breadcrumb_ld: {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [],
+  },
+  created_at: "2026-08-08T17:55:14.766736+03:30",
+  updated_at: "2026-11-01T15:51:09.415251+03:30",
+};
+
+export const postFixture: PostDetail = {
+  id: 1,
+  title: "TV Girl؛ بیوگرافی، تاریخچه، آلبوم‌ها و بهترین آهنگ‌ها",
+  slug: "tv-girl-01",
+  excerpt: "خلاصه واقعی مقاله از بک‌اند.",
+  content_html: "<p>متن مقاله</p>",
+  featured_image:
+    "https://api.adagiostyle.ir/media/posts/2026/10/TV-girl.jpg",
+  category: "t-shirts-and-polo-shirts",
+  author: {
+    full_name: "علیرضا شهبازیان",
+    avatar:
+      "https://api.adagiostyle.ir/media/avatars/profile23_1.png",
+  },
+  view_count: 75,
+  allow_comments: false,
+  media: [],
+  meta_tag: {
+    title: "TV Girl بیوگرافی، آلبوم‌ها و بهترین آهنگ‌ها",
+    description: "معرفی گروه TV Girl",
+    canonical_url: "https://adagiostyle.ir/blog/tv-girl-01",
+    is_indexable: true,
+    og_title: "TV Girl",
+    og_description: "معرفی گروه TV Girl",
+    og_image: "https://api.adagiostyle.ir/media/seo/og/TV-girl.jpg",
+    twitter_card: "summary_large_image",
+  },
+  json_ld: {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: "TV Girl",
+    author: { "@type": "Person" },
+    datePublished: "1405-05-17T07:45:27+00:00",
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": "https://adagiostyle.ir/store/blog/tv-girl-01",
+    },
+    articleSection: "تیشرت و پولوشرت زنانه و مردانه",
+  },
+  breadcrumb_ld: {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [],
+  },
+  published_at: "1405-05-17T11:11:11+03:25:44",
+  updated_at: "2026-11-01T16:07:15.403777+03:30",
+  related_products: [],
+};

@@ -39,7 +39,7 @@ export default function Footer({
           </Link>
 
           <Link
-            href="/store/products"
+            href="/store"
             title="مشاهده محصولات آداجیو"
             className="mb-3.5 block text-sm text-muted-foreground"
           >
@@ -55,7 +55,7 @@ export default function Footer({
           </Link>
 
           <Link
-            href="/store/category"
+            href="/store/categories"
             title="دسته بندی محصولات"
             className="block text-sm text-muted-foreground"
           >

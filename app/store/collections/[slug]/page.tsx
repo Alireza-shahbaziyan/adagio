@@ -2,14 +2,29 @@ import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import Navbar from "@/components/Navbar/Navbar";
 import ProductCard from "@/components/ProductCard/ProductCard";
-import { getStoreProducts } from "@/lib/store";
-import { CollectionResponse } from "@/types/collections";
-import { Callection } from "@/types/singleCollection";
-import { backend } from "@/utils/getURL";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { createNoIndexMetadata, createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createBreadcrumbNode,
+  createCollectionPageNode,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
+import {
+  COLLECTIONS_PATH,
+  collectionPath,
+  productPath,
+} from "@/lib/seo/site";
+import {
+  getCollectionBySlug,
+  getStoreCollections,
+  getStoreProducts,
+} from "@/lib/store";
 import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+
+export const revalidate = 300;
 
 type Props = {
   params: Promise<{
@@ -17,40 +32,42 @@ type Props = {
   }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: Props): Promise<Metadata> {
   const { slug } = await params;
-  return {
-    title: `خرید تیشرت ${slug} | آداجیو`,
-    description: `خرید انواع تیشرت ${slug} با کیفیت چاپ و پارچه ممتاز از فروشگاه آداجیو. مشاهده جدیدترین مدل‌ها، ارسال سریع و تضمین کیفیت.`,
-    alternates: {
-      canonical: `/collections/${slug}`,
-    },
+  const collection = await getCollectionBySlug(slug);
+
+  if (!collection) {
+    return createNoIndexMetadata(
+      "کالکشن پیدا نشد | آداجیو",
+      "این کالکشن در فروشگاه آداجیو وجود ندارد.",
+    );
+  }
+
+  const title = `کالکشن ${collection.title} | آداجیو`;
+  const description =
+    collection.short_description ||
+    collection.description ||
+    `خرید محصولات کالکشن ${collection.title} از فروشگاه آداجیو.`;
+
+  return createSeoMetadata({
+    title,
+    description,
+    path: collectionPath(collection.slug),
+    image: collection.image,
+    imageAlt: collection.title,
     robots: {
-      index: true,
+      index: collection.is_active,
       follow: true,
     },
-    openGraph: {
-      title: `خرید تیشرت ${slug} | آداجیو`,
-      description: `جدیدترین تیشرت‌های ${slug} با طراحی خاص و کیفیت بالا در فروشگاه آداجیو.`,
-      url: `/collections/${slug}`,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `خرید تیشرت ${slug} | آداجیو`,
-      description: `جدیدترین تیشرت‌های ${slug} با طراحی خاص و کیفیت بالا در فروشگاه آداجیو.`,
-    },
-  };
+  });
 }
 
 export async function generateStaticParams() {
-  const res = await fetch(`${backend}/api/collections/?page=1&page_size=100`);
+  const collections = await getStoreCollections();
 
-  if (!res.ok) return [];
-
-  const collections: CollectionResponse = await res.json();
-
-  return collections.results.map((item) => ({
+  return collections.map((item) => ({
     slug: item.slug,
   }));
 }
@@ -63,19 +80,43 @@ export default async function Page({
   const { slug } = await params;
 
   const [collection, products] = await Promise.all([
-    fetch(`${backend}/api/collections/${slug}`, {
-      next: { revalidate: 300 },
-    }).then((res) => {
-      if (!res.ok) notFound();
-      return res.json() as Promise<Callection>;
-    }),
-    getStoreProducts({ collectionSlug: slug, page: "1", pageSize: 6 }).catch(
-      () => null,
-    ),
+    getCollectionBySlug(slug),
+    getStoreProducts({
+      collectionSlug: slug,
+      page: "1",
+      pageSize: 6,
+    }).catch(() => null),
   ]);
+
+  if (!collection) notFound();
+
+  const productItems = (products?.results ?? []).map((product) => ({
+    name: product.title,
+    path: productPath(product.slug),
+  }));
+  const breadcrumb = createBreadcrumbNode([
+    { name: "خانه", path: "/" },
+    { name: "کالکشن‌ها", path: COLLECTIONS_PATH },
+    { name: collection.title, path: collectionPath(collection.slug) },
+  ]);
+  const breadcrumbId =
+    typeof breadcrumb["@id"] === "string"
+      ? breadcrumb["@id"]
+      : undefined;
+  const collectionPage = createCollectionPageNode({
+    name: collection.title,
+    description: collection.short_description || collection.description,
+    path: collectionPath(collection.slug),
+    items: productItems,
+    breadcrumbId,
+  });
 
   return (
     <main className="relative overflow-hidden bg-light-in-dark text-white">
+      <JsonLd
+        id="collection-jsonld"
+        data={createJsonLdGraph([breadcrumb, collectionPage])}
+      />
       <Navbar variant="default" />
       {/* background */}
       <div
@@ -94,7 +135,7 @@ export default async function Page({
           <span className="mx-2">/</span>
 
           <Link
-            href="/sotre/collections"
+            href={COLLECTIONS_PATH}
             className="transition hover:text-white"
           >
             کالکشن ها
@@ -216,7 +257,6 @@ export default async function Page({
                 <ProductCard
                   key={product.id}
                   product={product}
-                  
                   priority={i === 0}
                 />
               ))}

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Post } from "@/types/posts";
+import { toGregorianIso } from "@/lib/seo/dates";
 import { formatDate } from "./formatDate";
 
 /**
@@ -50,7 +51,7 @@ export default function PopularPostItem({
           </h3>
 
           <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            <time dateTime={post.published_at}>
+            <time dateTime={toGregorianIso(post.published_at) ?? undefined}>
               {formatDate(post.published_at)}
             </time>
 

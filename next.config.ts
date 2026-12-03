@@ -17,10 +17,30 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/store/products/:slug",
+        destination: "/products/:slug",
+        permanent: true,
+      },
+      {
+        source: "/store/collections/:slug",
+        destination: "/collections/:slug",
+        permanent: true,
+      },
+      {
+        source: "/store/categories/:slug",
+        destination: "/categories/:slug",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/products/:slug", destination: "/store/products/:slug" },
       { source: "/collections/:slug", destination: "/store/collections/:slug" },
+      { source: "/categories/:slug", destination: "/store/categories/:slug" },
       { source: "/wishlist", destination: "/store/wishlist" },
       { source: "/cart", destination: "/store/cart" },
       { source: "/categories", destination: "/store/categories" },

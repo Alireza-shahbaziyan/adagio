@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Post } from "@/types/posts";
+import { getPostCategoryLabel } from "@/lib/blog";
+import { toGregorianIso } from "@/lib/seo/dates";
 import { formatDate } from "./formatDate";
 
 /**
@@ -8,6 +10,10 @@ import { formatDate } from "./formatDate";
  * giving the listing a clear visual entry point above the card grid.
  */
 export default function FeaturedPostHero({ post }: { post: Post }) {
+  const categoryLabel = getPostCategoryLabel({
+    category: post.category,
+  });
+
   return (
     <article className="group mb-10 md:mb-14">
       <Link
@@ -43,13 +49,13 @@ export default function FeaturedPostHero({ post }: { post: Post }) {
 
         <div className="flex flex-col justify-center gap-4 p-6 md:p-10">
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-            {post.category && (
+            {categoryLabel && (
               <span className="rounded-full border border-border px-3 py-1">
-                {post.category}
+                {categoryLabel}
               </span>
             )}
 
-            <time dateTime={post.published_at}>
+            <time dateTime={toGregorianIso(post.published_at) ?? undefined}>
               {formatDate(post.published_at)}
             </time>
           </div>

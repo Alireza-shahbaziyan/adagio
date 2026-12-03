@@ -1,5 +1,8 @@
+import { toGregorianIso } from "@/lib/seo/dates";
+
 export function formatDate(date: string | null | undefined) {
-  const parsedDate = date ? new Date(date) : null;
+  const iso = toGregorianIso(date);
+  const parsedDate = iso ? new Date(iso) : null;
 
   if (!parsedDate || Number.isNaN(parsedDate.getTime())) {
     return "تاریخ نامشخص";

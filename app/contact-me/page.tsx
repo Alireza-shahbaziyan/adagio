@@ -5,12 +5,15 @@ import {Mail,MapPin,Phone,UserRound,ArrowUpRight,ArrowUpLeft} from "lucide-react
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar/Navbar";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import { CONTACT_PATH } from "@/lib/seo/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "تماس با ما | آداجیو",
   description:
     "برای ارتباط با تیم آداجیو، دریافت پشتیبانی، همکاری یا ارسال پیشنهادات با ما در ارتباط باشید.",
-};
+  path: CONTACT_PATH,
+});
 
 const contactInfo = [
   {

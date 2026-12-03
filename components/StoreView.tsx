@@ -46,7 +46,11 @@ export default function StoreView({
               {i > 0 && <span className="mx-2">/</span>}
               {item.href ? (
                 <Link
-                  href={`/store/${item.href}`}
+                  href={
+                    item.href.startsWith("/")
+                      ? item.href
+                      : `/store/${item.href}`
+                  }
                   className="transition hover:text-white"
                 >
                   {item.label}

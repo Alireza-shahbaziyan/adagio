@@ -3,14 +3,15 @@ import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
 import Navbar from "@/components/Navbar/Navbar";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import { ORDER_GUIDE_PATH } from "@/lib/seo/site";
+
+export const metadata: Metadata = createSeoMetadata({
   title: "راهنمای خرید و ارسال مرسولات | آداجیو",
   description:
     "راهنمای کامل ثبت سفارش، ضمانت محصولات، نحوه ارسال، شرایط بازگشت کالا و پاسخ به سوالات متداول فروشگاه آداجیو.",
-  alternates: {
-    canonical: "/shipping-guide",
-  },
-};
+  path: ORDER_GUIDE_PATH,
+});
 
 const orderSteps = [
   {

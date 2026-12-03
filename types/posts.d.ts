@@ -1,16 +1,21 @@
 // @/types/posts.d.ts
 import PaginatedResponse from "@/types/response";
-import { Collection } from "./singleProduct";
 import { Product } from "./products";
+
+export interface PostAuthor {
+  full_name: string;
+  avatar: string;
+}
+
 export interface Post {
   id: number;
   title: string;
   slug: string;
   excerpt: string;
   featured_image: string;
-  category: string;
-  author: string;
-  published_at: string;
+  category: string | null;
+  author: PostAuthor | string;
+  published_at: string | null;
   view_count: number;
 }
 
@@ -41,18 +46,15 @@ export interface PostDetail {
   excerpt: string;
   content_html: string;
   featured_image: string;
-  category: string;
-  author: {
-    full_name: string;
-    avatar: string;
-  };
+  category: string | null;
+  author: PostAuthor | string;
   view_count: number;
   allow_comments: boolean;
   media: PostMedia[];
   meta_tag: PostMetaTag;
   json_ld: Record<string, unknown>;
   breadcrumb_ld: Record<string, unknown>;
-  published_at: string;
-  updated_at: string;
-  related_products:Product[];
+  published_at: string | null;
+  updated_at: string | null;
+  related_products: Product[];
 }

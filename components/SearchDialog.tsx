@@ -51,7 +51,7 @@ export default function SearchDialog({
 
   function handleSelect(slug: string) {
     onOpenChange(false);
-    router.push(`/store/products/${slug}`);
+    router.push(`/products/${slug}`);
   }
 
   return (

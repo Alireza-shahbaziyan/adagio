@@ -2,13 +2,20 @@ import type { Metadata } from "next";
 import Navbar from "@/components/Navbar/Navbar";
 import Footer from "@/components/Footer";
 import MobileBottomNav from "@/components/MobileNavBottom/MobileBottomNav";
+import { JsonLd } from "@/components/seo/JsonLd";
 import StoreView from "@/components/StoreView";
+import { createSeoMetadata } from "@/lib/seo/metadata";
+import {
+  createBreadcrumbNode,
+  createCollectionPageNode,
+  createJsonLdGraph,
+} from "@/lib/seo/schema";
+import { STORE_PATH, productPath } from "@/lib/seo/site";
 import {
   getStoreCollections,
   getStoreProducts,
   parsePageParam,
 } from "@/lib/store";
-import { frontend } from "@/utils/getURL";
 
 type SearchParams = Promise<{
   featured?: string;
@@ -17,20 +24,12 @@ type SearchParams = Promise<{
   page?: string;
 }>;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = createSeoMetadata({
   title: "فروشگاه | آداجیو",
   description:
     "همه‌ی محصولات آداجیو را مرور کن و بر اساس کالکشن، محصولات ویژه یا جستجو فیلتر کن.",
-  alternates: {
-    canonical: `${frontend}/store`,
-  },
-  openGraph: {
-    title: "فروشگاه | آداجیو",
-    description:
-      "همه‌ی محصولات آداجیو را مرور کن و بر اساس کالکشن، محصولات ویژه یا جستجو فیلتر کن.",
-    url: `${frontend}/store`,
-  },
-};
+  path: STORE_PATH,
+});
 
 export default async function StorePage({
   searchParams,
@@ -44,6 +43,25 @@ export default async function StorePage({
     getStoreProducts(params),
   ]);
 
+  const breadcrumb = createBreadcrumbNode([
+    { name: "خانه", path: "/" },
+    { name: "فروشگاه", path: STORE_PATH },
+  ]);
+  const breadcrumbId =
+    typeof breadcrumb["@id"] === "string"
+      ? breadcrumb["@id"]
+      : undefined;
+  const storePage = createCollectionPageNode({
+    name: "فروشگاه لباس خاص و مینیمال آداجیو",
+    description: "موسیقی را به تن کن",
+    path: STORE_PATH,
+    items: products.results.map((product) => ({
+      name: product.title,
+      path: productPath(product.slug),
+    })),
+    breadcrumbId,
+  });
+
   return (
     <div
       dir="rtl"
@@ -51,6 +69,10 @@ export default async function StorePage({
       className="relative min-h-screen bg-light-in-dark
      pb-24 text-white md:pb-0"
     >
+      <JsonLd
+        id="store-jsonld"
+        data={createJsonLdGraph([breadcrumb, storePage])}
+      />
       <Navbar variant="default" />
       <StoreView
         eyebrow="آرشیو"
