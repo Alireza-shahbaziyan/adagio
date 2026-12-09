@@ -20,6 +20,13 @@ import {
   createHomePageNode,
   createJsonLdGraph,
 } from "@/lib/seo/schema";
+import {
+  CATEGORIES_PATH,
+  COLLECTIONS_PATH,
+  categoryPath,
+  collectionPath,
+} from "@/lib/seo/site";
+import { getFeaturedCategories, getLatestCollections } from "@/lib/store";
 // import ErrorPage from "./error";
 export const revalidate = 900; // 15 min;
 
@@ -50,58 +57,95 @@ export const metadata: Metadata = createSeoMetadata({
   path: "/",
 });
 
+function SectionState({
+  title,
+  description,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  description: string;
+  href: string;
+  linkLabel: string;
+}) {
+  return (
+    <div className="rounded-3xl border border-white/8 bg-[#111111] px-8 py-16 text-center md:py-20">
+      <p className="mb-3 text-lg font-bold text-foreground">{title}</p>
+      <p className="mx-auto mb-8 max-w-md text-sm leading-6 text-muted-foreground">
+        {description}
+      </p>
+      <Link
+        href={href}
+        className="inline-block border border-white/25 px-7 py-3 text-sm text-foreground transition-colors hover:border-white/60 hover:bg-white/8"
+      >
+        {linkLabel}
+      </Link>
+    </div>
+  );
+}
+
 export default async function Home() {
   // get products from api
 
-  const ProductResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=true&page=1&page_size=4`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
+  const [
+    ProductResponse,
+    GalleryResponse,
+    getPostsResponse,
+    lastestProductResponse,
+    latestCollections,
+    categories,
+  ] = await Promise.all([
+    fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=true&page=1&page_size=4`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        next: {
+          revalidate: 60 * 60, // 1 hour
+        },
       },
-       next: {
-        revalidate: 60 * 60, // 1 hour
+    ),
+    fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/gallery/customers/?page=1&page_size=8`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        next: {
+          revalidate: 60 * 60, // 1 hour
+        },
       },
-    },
-  );
-  const GalleryResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/gallery/customers/?page=1&page_size=8`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
+    ),
+    fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/blog/posts/?page=1&page_size=4`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        next: {
+          revalidate: 60 * 60, // 1 hour
+        },
       },
-      next: {
-        revalidate: 60 * 60, // 1 hour
+    ),
+    fetch(
+      `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=false&page=1&page_size=4`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        next: {
+          revalidate: 60 * 60, // 1 hour
+        },
       },
-    },
-  );
-  const getPostsResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/blog/posts/?page=1&page_size=4`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      next: {
-        revalidate: 60 * 60, // 1 hour
-      },
-    },
-  );
-
-    const lastestProductResponse = await fetch(
-    `${process.env.NEXT_PUBLIC_BACKEND_BASE_URL}/api/products/?featured=false&page=1&page_size=4`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-       next: {
-        revalidate: 60 * 60, // 1 hour
-      },
-    },
-  );
+    ),
+    getLatestCollections(2).catch(() => null),
+    getFeaturedCategories(8).catch(() => null),
+  ]);
   if (!ProductResponse.ok || !getPostsResponse.ok||!lastestProductResponse.ok) {
     console.log(
       `
@@ -171,7 +215,7 @@ export default async function Home() {
               <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
                 این بخش
               </p>
-              <h2 className="  text-[30px] font-black text-foreground md:text-[56px]">
+              <h2 className="text-2xl font-black text-foreground md:text-4xl">
                 محصولات ویژه
               </h2>
             </div>
@@ -205,7 +249,7 @@ export default async function Home() {
               <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
                 این بخش
               </p>
-              <h2 className="  text-[30px] font-black text-foreground md:text-[56px]">
+              <h2 className="  text-2xl font-black text-foreground md:text-3xl">
                 آخرین پست های وبلاگ
               </h2>
             </div>
@@ -233,7 +277,7 @@ export default async function Home() {
               <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
                 این بخش
               </p>
-              <h2 className="  text-[30px] font-black text-foreground md:text-[56px]">
+              <h2 className="  text-[30px] font-black text-foreground md:text-4xl">
                 جدیدترین محصولات              </h2>
             </div>
             <Link
@@ -255,68 +299,176 @@ export default async function Home() {
           </div>
         </section>
       </Reveal>
-      <Reveal>
-        <section id="categories" className="px-5 pb-20 md:px-16 md:pb-40">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="group relative aspect-3/4 cursor-pointer max-h-220 w-full  overflow-hidden rounded-3xl">
-              <Image
-                src="/assets/img/blackT.jpg"
-                alt="کالکشن مشکی"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-900 ease-[cubic-bezier(.16,.8,.24,1)] 
-                group-hover:scale-[1.06]"
-                style={{
-                  objectPosition: "center 15%",
-                  filter: "grayscale(1) brightness(0.55)",
-                }}
-              />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, transparent 40%, rgba(9,9,9,0.88) 100%)",
-                }}
-              />
-              <div className="pointer-events-none absolute inset-x-8 bottom-8">
-                <h3 className="mb-2   text-[26px] font-black text-foreground md:text-[36px]">
-                  کالکشن مشکی
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  طرح‌های تک‌رنگ روی پنبه‌ی مشکی سنگین
-                </p>
-              </div>
-            </div>
 
-            <div className="group relative aspect-3/4 cursor-pointer overflow-hidden rounded-3xl max-h-220 w-full">
-              <Image
-                src="/assets/img/whiteT.jpg"
-                alt="کالکشن سفید"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-900 ease-[cubic-bezier(.16,.8,.24,1)] group-hover:scale-[1.06]"
-                style={{
-                  objectPosition: "center 15%",
-                  filter: "grayscale(1) brightness(0.55)",
-                }}
-              />
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(180deg, transparent 40%, rgba(9,9,9,0.88) 100%)",
-                }}
-              />
-              <div className="pointer-events-none absolute inset-x-8 bottom-8">
-                <h3 className="mb-2   text-[26px] font-black text-foreground md:text-[36px]">
-                  کالکشن سفید
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  طرح‌های تک‌رنگ روی پنبه‌ی سفید
-                </p>
-              </div>
+      {/* Latest collections */}
+      <Reveal>
+        <section
+          id="collections"
+          aria-labelledby="collections-heading"
+          className="px-5 pb-20 md:px-16 md:pb-40"
+        >
+          <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
+                کالکشن‌ها
+              </p>
+              <h2
+                id="collections-heading"
+                className="text-[30px] font-black text-foreground md:text-4xl"
+              >
+                تازه‌ترین کالکشن‌ها
+              </h2>
             </div>
+            <Link
+              href={COLLECTIONS_PATH}
+              className="whitespace-nowrap border-b border-white/25 pb-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              مشاهده همه کالکشن‌ها
+            </Link>
           </div>
+
+          {latestCollections === null ? (
+            <SectionState
+              title="دریافت کالکشن‌ها ممکن نشد"
+              description="ارتباط با سرور برقرار نشد. لطفاً کمی بعد دوباره سر بزن."
+              href={COLLECTIONS_PATH}
+              linkLabel="مشاهده همه کالکشن‌ها"
+            />
+          ) : latestCollections.length === 0 ? (
+            <SectionState
+              title="کالکشنی برای نمایش نیست"
+              description="به‌زودی کالکشن‌های تازه در فروشگاه منتشر می‌شوند."
+              href={COLLECTIONS_PATH}
+              linkLabel="مشاهده همه کالکشن‌ها"
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {latestCollections.map((collection) => (
+                <Link
+                  key={collection.id}
+                  href={collectionPath(collection.slug)}
+                  className="group relative aspect-3/4 max-h-220 w-full overflow-hidden rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                >
+                  {collection.image ? (
+                    <Image
+                      src={collection.image}
+                      alt={collection.title}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover object-center transition-transform duration-900 ease-[cubic-bezier(.16,.8,.24,1)] group-hover:scale-[1.06]"
+                      style={{
+                        objectPosition: "center 15%",
+                        filter: "grayscale(1) brightness(0.55)",
+                      }}
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-[#181818]" />
+                  )}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, transparent 40%, rgba(9,9,9,0.88) 100%)",
+                    }}
+                  />
+                  <div className="pointer-events-none absolute inset-x-8 bottom-8">
+                    <h3 className="mb-2 text-[26px] font-black leading-tight text-foreground md:text-[36px]">
+                      {collection.title}
+                    </h3>
+                    {collection.short_description && (
+                      <p className="line-clamp-2 text-sm leading-6 text-muted-foreground">
+                        {collection.short_description}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </Reveal>
+
+      {/* Product categories */}
+      <Reveal>
+        <section
+          id="categories"
+          aria-labelledby="categories-heading"
+          className="px-5 pb-20 md:px-16 md:pb-40"
+        >
+          <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
+                دسته‌بندی‌ها
+              </p>
+              <h2
+                id="categories-heading"
+                className="text-[30px] font-black text-foreground md:text-4xl"
+              >
+                خرید بر اساس دسته‌بندی
+              </h2>
+            </div>
+            <Link
+              href={CATEGORIES_PATH}
+              className="whitespace-nowrap border-b border-white/25 pb-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              مشاهده همه دسته‌بندی‌ها
+            </Link>
+          </div>
+
+          {categories === null ? (
+            <SectionState
+              title="دریافت دسته‌بندی‌ها ممکن نشد"
+              description="ارتباط با سرور برقرار نشد. لطفاً کمی بعد دوباره سر بزن."
+              href={CATEGORIES_PATH}
+              linkLabel="مشاهده همه دسته‌بندی‌ها"
+            />
+          ) : categories.length === 0 ? (
+            <SectionState
+              title="دسته‌بندی‌ای برای نمایش نیست"
+              description="به‌زودی دسته‌بندی‌های تازه در فروشگاه منتشر می‌شوند."
+              href={CATEGORIES_PATH}
+              linkLabel="مشاهده همه دسته‌بندی‌ها"
+            />
+          ) : (
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:gap-5">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={categoryPath(category.slug)}
+                  className="group relative aspect-4/5 w-[78vw] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/8 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:w-[44vw] md:w-[calc((100%_-_1.25rem)/2)] lg:w-[calc((100%_-_3.75rem)/4)]"
+                >
+                  {category.image ? (
+                    <Image
+                      src={category.image}
+                      alt={category.title}
+                      fill
+                      sizes="(max-width: 640px) 78vw, (max-width: 768px) 44vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(.16,.8,.24,1)] group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-[#181818]" />
+                  )}
+                  <div
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, transparent 45%, rgba(9,9,9,0.9) 100%)",
+                    }}
+                  />
+                  <div className="pointer-events-none absolute inset-x-5 bottom-5">
+                    <h3 className="line-clamp-2 text-[21px] font-black leading-tight text-foreground md:text-[24px]">
+                      {category.title}
+                    </h3>
+                    {category.short_description && (
+                      <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                        {category.short_description}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </Reveal>
 

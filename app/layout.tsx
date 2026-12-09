@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Inter as interFontForEnglishChar, yekanBakhFontForFarsiChar, nastaliq, Instrument_Serif, Anton }
+import { Inter as interFontForEnglishChar, yekanBakhFontForFarsiChar, nastaliq, Instrument_Serif, Anton, gofteh }
 from "./fonts/fontsConfig";
 import { Providers } from "@/lib/providers";
 import Toast from "@/components/Toast";
@@ -54,7 +54,7 @@ export default function RootLayout({
   return (
     <html
       lang="fa" dir="rtl" data-scroll-behavior="smooth"
-      className={cn(Instrument_Serif.variable, Anton.variable, interFontForEnglishChar.variable, yekanBakhFontForFarsiChar.variable, nastaliq.variable)}
+      className={cn(Instrument_Serif.variable, Anton.variable, interFontForEnglishChar.variable, yekanBakhFontForFarsiChar.variable, nastaliq.variable, gofteh.variable)}
     >
       <body className="bg-background text-foreground antialiased">
         <Providers>

@@ -56,3 +56,12 @@ export const nastaliq = localFont({
   variable: "--font-nastaliq",
   display: "swap",
 })
+
+export const gofteh = localFont({
+  src: [
+    { path: "./GoftehWeb-Heavy.woff", weight: "900", style: "normal" },
+  ],
+  variable: "--font-gofteh",
+  display: "swap",
+  fallback: ["sans-serif"],
+});

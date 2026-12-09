@@ -75,28 +75,57 @@ export async function getStoreProducts({
   return res.json();
 }
 
-export async function getStoreCollections(): Promise<Collection[]> {
-  const res = await fetch(
-    `${backend}/api/collections/?ordering=slug&page=1&page_size=100`,
-    { next: { revalidate: 300, tags: ["collections"] } },
-  );
+type CollectionListOptions = {
+  ordering?: string;
+  page?: number;
+  pageSize?: number;
+};
 
-  if (!res.ok) return [];
+async function fetchCollectionList(
+  resource: "collections" | "categories",
+  { ordering = "slug", page = 1, pageSize = 100 }: CollectionListOptions = {},
+): Promise<Collection[] | null> {
+  const query = new URLSearchParams({
+    ordering,
+    page: String(page),
+    page_size: String(pageSize),
+  });
+
+  const res = await fetch(`${backend}/api/${resource}/?${query.toString()}`, {
+    next: { revalidate: 300, tags: [resource] },
+  });
+
+  if (!res.ok) return null;
 
   const data: CollectionResponse = await res.json();
   return data.results;
 }
 
+export async function getStoreCollections(): Promise<Collection[]> {
+  return (await fetchCollectionList("collections")) ?? [];
+}
+
 export async function getStoreCategories(): Promise<Collection[]> {
-  const res = await fetch(
-    `${backend}/api/categories/?ordering=slug&page=1&page_size=100`,
-    { next: { revalidate: 300, tags: ["categories"] } },
-  );
+  return (await fetchCollectionList("categories")) ?? [];
+}
 
-  if (!res.ok) return [];
+/** Latest collections for the homepage; `null` distinguishes a request failure from an empty list. */
+export async function getLatestCollections(
+  limit = 2,
+): Promise<Collection[] | null> {
+  return fetchCollectionList("collections", {
+    ordering: "-created_at",
+    pageSize: limit,
+  });
+}
 
-  const data: CollectionResponse = await res.json();
-  return data.results;
+/** Categories for the homepage; `null` distinguishes a request failure from an empty list. */
+export async function getFeaturedCategories(
+  limit = 8,
+): Promise<Collection[] | null> {
+  return fetchCollectionList("categories", {
+    pageSize: limit,
+  });
 }
 
 export async function getCollectionBySlug(

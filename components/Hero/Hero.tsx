@@ -1,150 +1,107 @@
-"use client";
-
-import { type StaticImageData } from "next/image";
-import { useRef } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-
-import { A11y, Autoplay, EffectFade, Keyboard } from "swiper/modules";
-import { Swiper, SwiperSlide, type SwiperRef } from "swiper/react";
-
-import "swiper/css";
-import "swiper/css/effect-fade";
-
-import heroImage from "/public/assets/slider/s_1.webp";
-import lanaGirl from "/public/assets/slider/s_2.webp";
-
-
-import HeroSlide from "./HeroSlide";
-
-export interface HeroSlideItem {
-  id: number;
-  image: StaticImageData;
-  eyebrow: string;
-  title: string;
-  description: string;
-  product: string;
-}
-
-
-const slides: HeroSlideItem[] = [
-  {
-    id: 1,
-    image: heroImage,
-    eyebrow: "آداجیو / ۰۱",
-    title: "موسیقی‌ات\nرو بپوش",
-    description: "برای موسیقی‌هایی که فقط شنیده نمی‌شوند؛ زندگی می‌شوند.",
-    product: "کالکشن سیگرتس اَفتر سکس",
-  },
-
-  {
-    id: 2,
-    image: lanaGirl,
-    eyebrow: "آداجیو / ۰۲",
-    title: "هنر رو\nزندگی کن",
-    description: "طرح‌هایی برای کسانی که موسیقی را بخشی از استایل خود می‌دانند.",
-    product: "کالکشن موسیقی",
-  },
-];
-
-
-const AUTOPLAY_DELAY = 5500;
-
 export default function Hero() {
-  const swiperRef = useRef<SwiperRef | null>(null);
-
-  const handlePrevious = () => {
-    swiperRef.current?.swiper.slidePrev();
-  };
-
-  const handleNext = () => {
-    swiperRef.current?.swiper.slideNext();
-  };
-
   return (
     <section
       dir="rtl"
-      aria-label="محصولات ویژه آداجیو"
-      className="relative min-h-140 w-full overflow-hidden bg-black text-white h-[80vh] lg:h-[90vh] "
+      aria-labelledby="hero-title"
+      className="relative isolate flex min-h-[720px] items-center justify-center overflow-hidden bg-[#080808] px-5 pb-24 pt-32 text-white md:min-h-[850px] md:px-16"
     >
-      <Swiper
-        ref={swiperRef}
-        modules={[Autoplay, EffectFade, Keyboard, A11y]}
-        dir="rtl"
-        effect="fade"
-        fadeEffect={{
-          crossFade: true,
-        }}
-        speed={1200}
-        loop
-        autoplay={{
-          delay: AUTOPLAY_DELAY,
-          disableOnInteraction: false,
-          pauseOnMouseEnter: true,
-        }}
-        keyboard={{
-          enabled: true,
-          onlyInViewport: true,
-        }}
-        grabCursor
-        allowTouchMove
-        className="hero-swiper h-full! w-full! overflow-hidden! "
-        a11y={{
-          enabled: true,
-          prevSlideMessage: "اسلاید قبلی",
-          nextSlideMessage: "اسلاید بعدی",
-          firstSlideMessage: "این اولین اسلاید است",
-          lastSlideMessage: "این آخرین اسلاید است",
-        }}
+      {/* Background effects */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
       >
-        {slides.map((slide, index) => (
-          <SwiperSlide
-            key={slide.id}
-            className="h-full! w-full! overflow-hidden"
-          >
-            <HeroSlide
-              slide={slide}
-              index={index}
-              onPrevious={handlePrevious}
-              onNext={handleNext}
-              countSlice={slides.length}
-            />
-          </SwiperSlide>
-        ))}
+        <div className="absolute left-1/2 top-1/2 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.035] blur-[120px]" />
 
-        {/* Progress */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-1 hidden md:block">
-          <div className="hero-progress h-full w-full origin-right bg-white/20">
-            <div className="hero-progress-bar h-full origin-right bg-white" />
-          </div>
-        </div>
-      </Swiper>
+        <div className="absolute inset-0 opacity-[0.035]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px)",
+            backgroundSize: "80px 80px",
+          }}
+        />
 
-      {/* Mobile navigation */}
-      <div className="absolute bottom-7 left-6 z-40 flex items-center gap-2 md:hidden">
-        <button
-          type="button"
-          onClick={handlePrevious}
-          aria-label="اسلاید قبلی"
-          className="flex h-10 w-10 items-center justify-center border border-white/20 bg-black/20 text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-black"
-        >
-          <ArrowRight size={15} strokeWidth={1.5} />
-        </button>
-
-        <button
-          type="button"
-          onClick={handleNext}
-          aria-label="اسلاید بعدی"
-          className="flex h-10 w-10 items-center justify-center border border-white/20 bg-black/20 text-white backdrop-blur-sm transition-colors hover:bg-white hover:text-black"
-        >
-          <ArrowLeft size={15} strokeWidth={1.5} />
-        </button>
+        <span className="absolute -bottom-20 left-1/2 -translate-x-1/2 whitespace-nowrap font-serif text-[25vw] font-black tracking-[-0.09em] text-white/[0.025]">
+          ADAGIO
+        </span>
       </div>
 
-      {/* Scroll hint */}
-      <div className="pointer-events-none absolute bottom-10 right-1/2 z-40 hidden translate-x-1/2 flex-col items-center gap-3 text-xs md:text-sm tracking-[0.25em] text-white/35 lg:flex">
-        <span>پایین برو</span>
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center text-center">
 
-        <span className="h-10 w-1 bg-linear-to-b from-white/70 to-transparent" />
+        {/* Eyebrow */}
+        <div className="mb-9 flex items-center gap-3">
+          <span className="h-px w-8 bg-white/40" />
+          <span className="text-[11px] font-medium tracking-[0.25em] text-white/50 md:text-xs">
+            WEAR YOUR MUSIC
+          </span>
+          <span className="h-px w-8 bg-white/40" />
+        </div>
+
+        {/* Main heading */}
+        <h1
+          id="hero-title"
+          className="max-w-5xl text-balance font-gofteh text-[clamp(2.7rem,7.5vw,6.8rem)] font-black leading-[1.45] tracking-tight"
+        >
+          موسیقی‌ات را
+          <br />
+          <span className="text-white/45">
+            زندگی کن،
+          </span>
+          <span className="relative mx-2 inline-block">
+            بپوش
+            <span className="absolute -bottom-1 right-0 h-[3px] w-full bg-white/70" />
+          </span>
+        </h1>
+
+        {/* Description */}
+        <p className="mt-8 max-w-xl text-sm leading-9 text-white/55 md:text-base md:leading-10">
+          آداجیو، فراتر از یک برند پوشاک؛
+          جایی برای پیوند هنر، موسیقی و استایل.
+          برای آن‌هایی که موسیقی را فقط نمی‌شنوند،
+          بلکه زندگی‌اش می‌کنند.
+        </p>
+
+        {/* Actions */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+          <a
+            href="#categories"
+            className="group flex h-14 items-center gap-5 bg-white px-7 text-sm font-bold text-black transition-all duration-300 hover:bg-white/85"
+          >
+            مشاهده کالکشن‌ها
+            <span className="transition-transform duration-300 group-hover:-translate-x-1">
+              ←
+            </span>
+          </a>
+
+          <a
+            href="#about"
+            className="flex h-14 items-center border border-white/20 px-7 text-sm text-white/70 transition-colors hover:border-white/60 hover:text-white"
+          >
+            داستان آداجیو
+          </a>
+        </div>
+
+        {/* Sound wave */}
+        <div
+          aria-hidden="true"
+          className="mt-20 flex h-10 items-center justify-center gap-[5px] opacity-40"
+        >
+          {Array.from({ length: 41 }).map((_, i) => (
+            <span
+              key={i}
+              className="w-[2px] rounded-full bg-white"
+              style={{
+                height: `${8 + Math.abs(Math.sin(i * 0.65)) * 27}px`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Bottom label */}
+        <div className="mt-5 flex w-full max-w-5xl items-center justify-between border-t border-white/10 pt-5 text-[10px] tracking-widest text-white/35">
+          <span>ADAGIO®</span>
+          <span>ART · MUSIC · FASHION</span>
+          <span>EST. 2024</span>
+        </div>
       </div>
     </section>
   );

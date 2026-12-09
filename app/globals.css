@@ -11,6 +11,7 @@
   --font-interFontForEnglishChar: var(--font-interFontForEnglishChar);
   --font-yekanBakhFontForFarsiChar: var(--font-yekanBakhFontForFarsiChar);
   --font-nastaliq: var(--font-nastaliq);
+  --font-gofteh: var(--font-gofteh);
   --font-sans: var(--font-yekanBakhFontForFarsiChar);
   /* Colors */
   --color-sidebar-ring: var(--sidebar-ring);
