@@ -1,7 +1,7 @@
 FROM oven/bun:1-alpine AS deps
 
 WORKDIR /app
-
+ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 COPY package.json bun.lock ./
 
 # RUN bun config set registry https://mirror.abrha.net/repository/npm/
