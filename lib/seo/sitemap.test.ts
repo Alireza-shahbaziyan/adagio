@@ -5,6 +5,7 @@ import {
   type SitemapFetch,
 } from "./sitemap";
 import { SITE_URL } from "./site";
+import { LOCALES } from "@/lib/i18n/config";
 
 const API_URL = "https://api.adagiostyle.ir";
 
@@ -77,18 +78,19 @@ describe("buildSitemap", () => {
     const allUrls = urls(entries);
 
     expect(allUrls).toContain(SITE_URL);
-    expect(allUrls).toContain(`${SITE_URL}/store`);
+    expect(allUrls).toContain(`${SITE_URL}/products`);
     expect(allUrls).toContain(`${SITE_URL}/blog`);
     expect(allUrls).toContain(`${SITE_URL}/about`);
     expect(allUrls).toContain(
       `${SITE_URL}/products/basic-black-tshirt`,
     );
-    expect(allUrls).toContain(`${SITE_URL}/collections/basic`);
     expect(allUrls).toContain(
       `${SITE_URL}/categories/t-shirts-and-polo-shirts`,
     );
     expect(allUrls).toContain(`${SITE_URL}/blog/dream-pop`);
 
+    // Collections are excluded from the sitemap entirely (routes contract §4).
+    expect(allUrls.join("\n")).not.toContain("/collections/");
     expect(allUrls.join("\n")).not.toContain("/store/products/");
     expect(allUrls.join("\n")).not.toContain("/store/collections/");
     expect(allUrls.join("\n")).not.toContain("/store/categories/");
@@ -132,14 +134,16 @@ describe("buildSitemap", () => {
     const entries = await buildSitemap(fetchMock, {
       apiUrl: API_URL,
     });
+    // The backend rows collapse into one entry per language, all carrying the
+    // newest lastModified of the duplicates.
     const duplicateEntries = entries.filter((entry) =>
       entry.url.endsWith("/products/duplicate"),
     );
 
-    expect(duplicateEntries).toHaveLength(1);
-    expect(String(duplicateEntries[0].lastModified)).toBe(
-      "2026-12-01T00:00:00.000Z",
-    );
+    expect(duplicateEntries).toHaveLength(LOCALES.length);
+    for (const entry of duplicateEntries) {
+      expect(String(entry.lastModified)).toBe("2026-12-01T00:00:00.000Z");
+    }
   });
 
   it("uses valid ISO dates for lastModified", async () => {
@@ -239,6 +243,7 @@ describe("buildSitemap", () => {
         expect.objectContaining({ url: SITE_URL }),
       ]),
     );
-    expect(warn).toHaveBeenCalledTimes(4);
+    // One warning for products, one for categories and one per locale of posts.
+    expect(warn).toHaveBeenCalledTimes(2 + LOCALES.length);
   });
 });

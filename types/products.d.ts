@@ -1,13 +1,20 @@
 import { PaginatedResponse } from "./response";
 
+export type ProductMediaKind =
+  | "gallery"
+  | "size_chart"
+  | "fabric_guide"
+  | "design";
+
 export interface ProductImage {
   id: number;
-  image: string;
-  media_kind: "gallery" | "thumbnail" | "cover";
+  image: string | null;
+  media_kind: ProductMediaKind | string;
   caption: string;
   alt_text: string;
   is_primary: boolean;
 }
+
 export interface SizeAttribute {
   key: string;
   value: string;
@@ -25,7 +32,7 @@ export interface ProductVariant {
   sku: string;
   size: Size | null;
   size_name: string;
-  price: number;
+  price: number | null;
   compare_price: number | null;
   stock: number;
   is_active: boolean;
@@ -36,7 +43,7 @@ export interface Audio {
   title: string;
   artist: string;
   url: string;
-  cover: string;
+  cover: string | null;
 }
 
 export interface Product {
@@ -44,13 +51,14 @@ export interface Product {
   title: string;
   slug: string;
   short_description: string;
-  status: "active" | "inactive" | "draft";
   featured: boolean;
-  audio: Audio | null;
-  published_at: string;
+  published_at: string | null;
   images: ProductImage[];
-  collections_list: string[];
   variants: ProductVariant[];
+  /** Legacy/extra payload fields tolerated at the boundary but never rendered. */
+  status?: string;
+  audio?: Audio | null;
+  collections_list?: unknown;
 }
 
 export type ProductsResponse = PaginatedResponse<Product>;

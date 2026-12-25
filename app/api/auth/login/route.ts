@@ -1,4 +1,5 @@
 import { backend } from "@/utils/getURL";
+import { apiFallback } from "@/lib/api-fallback";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 import { NextRequest, NextResponse } from "next/server";
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     if (!phone) {
       return NextResponse.json(
-        { detail: "Phone is required" },
+        { detail: apiFallback(req, "invalid") },
         { status: 400 },
       );
     }
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

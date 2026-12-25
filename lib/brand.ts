@@ -1,0 +1,35 @@
+export const BRAND = {
+  nameEn: "Jolfa Coffee",
+  nameFa: "جلفا کافی",
+  domain: "https://jolfa-coffee.com",
+  instagramUrl: "https://www.instagram.com/jolfa_coffee",
+  instagramHandle: "@jolfa_coffee",
+  logoPath: "/jolfa-coffe/logo/jolfa-blue-avatar-non-bg.png",
+  heroImagePath: "/jolfa-coffe/Images-coffee-beans/CB-1.jpg",
+  factoryImagePath: "/jolfa-coffe/Factory/factory-1.webp",
+  roasteryImagePath: "/jolfa-coffe/Factory/factory-2.webp",
+} as const;
+
+export const BRAND_PALETTE = {
+  navy: "#111522",
+  oxblood: "#491426",
+  copper: "#A65F48",
+  platinum: "#C7CAD2",
+  obsidian: "#0B0D14",
+  navySurface: "#151927",
+  elevated: "#242938",
+  white: "#FFFFFF",
+  coolGray: "#F3F4F6",
+  mutedGray: "#777985",
+} as const;
+
+/** Approved Persian About Us story. Do not edit or translate without approval. */
+export const ABOUT_STORY_FA =
+  "«جلفا کافی جایی است که عطر قهوه تازه‌دم با حس آرامش یک فضای صمیمی در هم می‌آمیزد. ما تلاش کرده‌ایم قهوه هایمان هم برای لحظات تنهایی با یک فنجان اسپرسو مناسب باشد و هم برای جمع‌های دوستانه و گفتگوهای طولانی.»";
+
+/** Approved business statistics. Values are fixed; labels are localized in dictionaries. */
+export const BRAND_STATS = {
+  dailyCustomers: "120+",
+  satisfaction: "97%",
+  experience: "5+",
+} as const;

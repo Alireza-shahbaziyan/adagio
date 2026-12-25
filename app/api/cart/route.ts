@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
+import { withBackendLang } from "@/lib/backend-lang";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    const res = await fetch(`${backend}/api/cart/`, {
+    const res = await fetch(`${backend}${withBackendLang(req, "/api/cart/")}`, {
       headers: {
         "Content-Type": "application/json",
         cookie: req.headers.get("cookie") ?? "",
@@ -18,7 +20,7 @@ export async function GET(req: NextRequest) {
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "درخواست سبد خرید ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error in get cart" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

@@ -1,6 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
 import {
   getOrders,
@@ -13,13 +19,28 @@ import {
   getPaymentGateways,
   payOrder,
 } from "@/services/orders.service";
-import type { PaymentGateway } from "@/types/checkout";
+import type { OrderListItem, PaymentGateway } from "@/types/checkout";
 
+/**
+ * The authenticated user's order history (`GET /api/orders/` is scoped to the
+ * signed-in user). The endpoint is paginated: further pages load through
+ * `fetchNextPage` while `hasNextPage` is true.
+ */
 export function useOrders(status?: string) {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: [...queryKeys.orders, { status }],
-    queryFn: () => getOrders(status),
+    queryFn: ({ pageParam }) => getOrders(status, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.next ? allPages.length + 1 : undefined,
   });
+
+  const orders = useMemo<OrderListItem[]>(
+    () => (query.data?.pages ?? []).flatMap((page) => page.results ?? []),
+    [query.data],
+  );
+
+  return { ...query, orders };
 }
 
 export function useOrder(token: string) {

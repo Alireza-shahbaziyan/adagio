@@ -1,86 +1,77 @@
 import Link from "next/link";
+
 import StoreFilters from "@/components/StoreFilters";
-import StoreProductGrid from "@/components/StoreProductGrid";
 import StorePagination from "@/components/StorePagination";
+import StoreProductGrid from "@/components/StoreProductGrid";
+import type { Locale } from "@/lib/i18n/config";
+import { getTranslator } from "@/lib/i18n/server";
+import { localizedPath } from "@/lib/i18n/routing";
 import { PRODUCTS_PAGE_SIZE, type StoreQueryState } from "@/lib/store";
+import type { CategoryList } from "@/types/category";
 import type { ProductsResponse } from "@/types/products";
-import type { Collection } from "@/types/singleProduct";
 
 export default function StoreView({
-  eyebrow,
+  locale,
   title,
   description,
   breadcrumb,
-  collections,
-  activeCollectionSlug,
+  categories,
   products,
   currentPage,
   queryState,
 }: {
-  eyebrow: string;
+  locale: Locale;
   title: string;
   description?: string;
   breadcrumb: { label: string; href?: string }[];
-  collections: Collection[];
-  activeCollectionSlug?: string;
+  categories: CategoryList[];
   products: ProductsResponse;
   currentPage: number;
   queryState: StoreQueryState;
 }) {
-  const basePath = activeCollectionSlug
-    ? `/store/collection/${activeCollectionSlug}`
-    : "/store";
-    
-  const totalPages = Math.ceil(products.count / PRODUCTS_PAGE_SIZE);
-
+  const { t } = getTranslator(locale);
+  const totalPages = Math.max(1, Math.ceil(products.count / PRODUCTS_PAGE_SIZE));
   const hasActiveFilters = Boolean(
-    queryState.search || queryState.featured || activeCollectionSlug,
+    queryState.search ||
+      queryState.category ||
+      queryState.featured ||
+      queryState.in_stock ||
+      (queryState.ordering && queryState.ordering !== "-published_at"),
   );
+  const basePath = localizedPath(locale, "/products");
 
   return (
-    <main>
-      <section className="px-5 pb-8 pt-8 md:px-16 md:pt-4 ">
-        <nav className="mb-10 text-sm text-neutral-500 ">
-          {breadcrumb.map((item, i) => (
-            <span key={item.label}>
-              {i > 0 && <span className="mx-2">/</span>}
-              {item.href ? (
-                <Link
-                  href={
-                    item.href.startsWith("/")
-                      ? item.href
-                      : `/store/${item.href}`
-                  }
-                  className="transition hover:text-white"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                <span className="text-neutral-300">{item.label}</span>
-              )}
-            </span>
-          ))}
+    <div>
+      <section className="page-container pb-8 pt-6 md:pt-10">
+        <nav aria-label={t("breadcrumbLabel")} className="mb-8">
+          <ol className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+            {breadcrumb.map((item, index) => (
+              <li key={item.label} className="flex items-center gap-2">
+                {index > 0 ? <span aria-hidden="true">/</span> : null}
+                {item.href ? (
+                  <Link href={localizedPath(locale, item.href)} className="hover:text-link hover:underline">
+                    {item.label}
+                  </Link>
+                ) : (
+                  <span className="text-ink">{item.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
         </nav>
 
-        <div className="mb-12 flex flex-wrap items-end  justify-between gap-6">
-          <div>
-            <p className="mb-4 text-xs tracking-[1px] text-muted-foreground">
-              {eyebrow}
-            </p>
-            <h1 className="text-[36px] font-black leading-[1.15] text-foreground md:text-[64px]">
-              {title}
-            </h1>
-            {description && (
-              <p className="mt-5 max-w-xl leading-8 text-muted-foreground">
-                {description}
-              </p>
-            )}
-          </div>
+        <div className="mb-8 max-w-3xl">
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-ink md:text-6xl">
+            {title}
+          </h1>
+          {description ? (
+            <p className="mt-4 text-sm leading-7 text-ink-secondary md:text-base">{description}</p>
+          ) : null}
         </div>
 
         <StoreFilters
-          collections={collections}
-          activeCollectionSlug={activeCollectionSlug}
+          basePath="/products"
+          categories={categories}
           queryState={queryState}
           resultCount={products.count}
         />
@@ -93,11 +84,11 @@ export default function StoreView({
       />
 
       <StorePagination
-        basePath={basePath}
+        basePath="/products"
         currentPage={currentPage}
         totalPages={totalPages}
         queryState={queryState}
       />
-    </main>
+    </div>
   );
 }

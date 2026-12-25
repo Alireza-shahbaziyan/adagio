@@ -1,222 +1,162 @@
-# آداجیو (Adagio) — معماری پروژه
+# جلفا کافی — معماری پروژه
 
 > نسخه انگلیسی: [ARCHITECTURE.md](./ARCHITECTURE.md)
 
 ## ۱. نمای کلی
 
-آداجیو فروشگاه آنلاینی برای یک برند استریت‌ویر است که با Next.js ساخته شده. این ریپازیتوری فقط **فرانت‌اند** است — یک بک‌اند جداگانه (که از طریق HTTP و بر پایه‌ی کوکی سشن و JSON به‌سبک DRF در دسترس است) مالک محصولات، کالکشن‌ها، سبد خرید، لیست علاقه‌مندی‌ها، آدرس‌ها، سفارش‌ها، پرداخت‌ها و احراز هویت با شماره موبایل/کد یک‌بارمصرف (OTP) است. کار فرانت‌اند نمایش، مسیریابی، مدیریت وضعیت سمت کلاینت (با React Query) و یک لایه‌ی پراکسی نازک هم‌مبدأ (same-origin) جلوی بک‌اند واقعی است.
+این مخزن، فرانت‌اند و لایه BFF فروشگاه جلفا کافی با Next.js 15 App Router است. Backend جداگانه (DRF-style) مالک محصولات، قیمت‌ها، موجودی، سبد خرید، علاقه‌مندی‌ها، حساب‌ها، آدرس‌ها، سفارش‌ها، پرداخت‌ها و محتوای بلاگ است.
 
-رفتارهای کلیدی محصول که این معماری حول آن‌ها شکل گرفته:
-- ورود با **شماره موبایل + کد یک‌بارمصرف** است، بدون رمز عبور.
-- **سبد خرید و لیست علاقه‌مندی‌ها برای کاربران مهمان (guest) هم کار می‌کنند** — هویت آن‌ها یک کوکی صادرشده توسط بک‌اند است، نه نشست ورود.
-- **گیت عضویت فقط در مرحله‌ی پرداخت تسویه‌حساب اعمال می‌شود** — مرحله‌ی جمع‌آوری اطلاعات برای مهمان‌ها هم در دسترس است.
+در جریان بازطراحی برند، الگوهای BFF، نشست، سبد خرید، سفارش و پرداخت حفظ شدند و هویت برند، مسیرها، چندزبانه‌سازی، تم و لایه نمایش جایگزین شدند.
 
-## ۲. پشته‌ی فناوری (Tech Stack)
+## ۲. پشته فناوری
 
-| لایه | انتخاب |
-|---|---|
-| فریم‌ورک | Next.js 15 (App Router)، React 19، TypeScript |
-| استایل‌دهی | Tailwind CSS v4 |
-| کامپوننت‌های پایه | shadcn/ui روی `@base-ui/react`، در `components/ui/*` |
-| وضعیت سمت سرور | TanStack React Query نسخه ۵ |
-| فرم‌ها | react-hook-form + zod |
-| آیکون / انیمیشن | lucide-react، کتابخانه‌ی `motion` |
-| فونت‌ها | فونت‌های فارسی/لاتین محلی در `app/fonts/` (وزیرمتن، یکان بخ، نستعلیق، Instrument Serif، Anton) |
+- Next.js `15.5.20` (App Router)، React 19، TypeScript با `strict`
+- Tailwind CSS v4، CSS Variables، shadcn/ui روی Base UI
+- TanStack React Query v5 با Query Keyهای متمرکز
+- react-hook-form + Zod
+- lucide-react و `wavesurfer.js`
+- Vitest/jsdom برای تست‌های موجود (در این مرحله تست جدیدی نوشته و تست‌ها اجرا نشدند)
 
-## ۳. معماری کلی: الگوی پراکسی BFF
+هیچ وابستگی جدیدی برای i18n یا Theme اضافه نشد.
 
-```mermaid
-flowchart LR
-    Browser -->|"fetch('/api/...') + cookies"| RouteHandlers["Route Handlerهای Next.js\n(app/api/**/route.ts)"]
-    Browser -->|"Server Components\n(fetch مستقیم، بدون کوکی)"| RSC["Server Components\n(app/**/page.tsx)"]
-    RouteHandlers -->|"هدر Cookie را forward می‌کند،\nهدر Set-Cookie را برمی‌گرداند"| Backend[(بک‌اند خارجی)]
-    RSC -->|"داده‌ی عمومی کاتالوگ،\nکش fetch نکست"| Backend
-```
+## ۳. مسیرها و بین‌المللی‌سازی
 
-تمام ترافیک احراز هویت‌شده یا وابسته به وضعیت (auth، سبد خرید، لیست علاقه‌مندی‌ها، آدرس‌ها، استان/شهر) از مسیر Route Handlerهای هم‌مبدأ زیر `app/api/` عبور می‌کند که به `NEXT_PUBLIC_BACKEND_BASE_URL` (تعریف‌شده در `utils/getURL.ts`) پراکسی می‌شوند. دلیل وجود این لایه **دقیقاً کارکردن درست کوکی‌هاست**: کوکی‌های سشن/سبد خرید بک‌اند از نوع `SameSite=Lax` هستند و `fetch()` مرورگر به‌صورت cross-origin نمی‌تواند آن‌ها را به‌طور قابل‌اعتماد ارسال/دریافت کند. Route Handlerها هدر `cookie` ورودی را به بک‌اند forward می‌کنند و هر هدر `set-cookie` پاسخ را روی پاسخ Next.js کپی می‌کنند، تا از دید مرورگر همیشه کوکی هم‌مبدأ ست شود.
+### مسیرهای عمومی
 
-داده‌های عمومی و غیرشخصی‌سازی‌شده‌ی کاتالوگ (محصولات، کالکشن‌ها) از این پراکسی رد نمی‌شوند و **مستقیماً از داخل Server Componentها/توابع سرور** (`lib/store.ts`) از بک‌اند خوانده می‌شوند، با استفاده از کش fetch نکست (`next: { revalidate }`) به‌جای کوکی.
+تمام صفحات مشتری‌محور زیر `app/[locale]/**` قرار دارند و برای هر چهار زبان یک بار پیاده‌سازی شده‌اند:
 
-## ۴. ساختار پوشه‌ها
+- `/` (فارسی پیش‌فرض بدون پیشوند)، `/en`، `/ar`، `/ru`
+- `/products`، `/products/[slug]`
+- `/categories`، `/categories/[slug]`
+- `/blog`، `/blog/[slug]`
+- `/about`، `/contact-me`، `/order-guide`، `/terms`
+- `/cart`، `/wishlist`، `/profile`، `/login`، `/login/[phonenumber]`
+- `/orders`، `/orders/[token]`، `/orders/result`، `/orders/[token]/result`
 
-```
-app/                    مسیرهای App Router (صفحات + Route Handlerهای API)
-  api/                  مسیرهای پراکسی هم‌مبدأ به بک‌اند (بخش ۳)
-    auth/               login, verify-otp, me, bootstrap, addresses, provinces/[id]/cities
-    cart/                cart, cart/items/[sku]
-    checkout/            gateways (لیست درگاه‌های پرداخت)
-    orders/              orders (لیست، ایجاد), orders/[token] (جزئیات، آدرس، لغو، آیتم‌ها، پرداخت)
-    wishlist/            wishlist, wishlist/items/[slug]
-  store/, collections/, product/[slug]/   صفحات کاتالوگ (Server Components)
-  store/orders/, store/orders/[token]/   لیست سفارش‌ها + جزئیات (کلاینت)
-  orders/result/, orders/result/[token]/ صفحات نتیجه پرداخت (کلاینت)
-  cart/, wishlist/, login/, about/, contact-me/   صفحات کلاینتی
-components/            UI، دسته‌بندی‌شده بر اساس فیچر (Addresses/، Auth/، Orders/، ProductPage/، Wishlist/، Collection/) + components/ui (پرایمیتیوهای shadcn)
-lib/                   لایه‌ی داده‌ی سمت کلاینت: یک فایل به‌ازای هر دامنه، هرکدام شامل
-                         یک تابع fetch + هوک‌های React Query (cart.ts، wishlist.ts،
-                         addresses.ts، locations.ts، store.ts، auth.ts، checkout.ts) + app-state.tsx،
-                         providers.tsx، queryKeys.ts، utils.ts
-hooks/                 هوک‌های عمومی (useMe، useMembership، useBootstrap، useSendPhone، useOrders)
-services/              auth.service.ts، orders.service.ts — توابع API استفاده‌شده در hooks و lib/
-types/                 تایپ‌های مشترک TypeScript، یک فایل به‌ازای هر دامنه، هم‌راستا با lib/
-utils/getURL.ts        خواندن NEXT_PUBLIC_BACKEND_BASE_URL / _FRONTEND_BASE_URL / _REFERER
-```
+### middleware.ts
 
-این الگو برای هر فیچر تکرار می‌شود: `types/<domain>.d.ts` (شکل داده) ← `lib/<domain>.ts` (fetch + هوک‌های React Query) ← `app/api/<domain>/route.ts` (پراکسی) ← `components/<Domain>/*` (رابط کاربری). هنگام کار روی یک فیچر، معمولاً هر چهار مورد باید تغییر کنند.
+- زبان‌ها: `fa` (پیش‌فرض، بدون پیشوند، RTL)، `en` (LTR)، `ar` (RTL)، `ru` (LTR).
+- `/fa/...` با 308 به مسیر بدون پیشوند redirect می‌شود.
+- مسیرهای بدون پیشوند به‌صورت داخلی به `/fa/...` rewrite می‌شوند؛ URL مرورگر تمیز می‌ماند.
+- `/en`، `/ar`، `/ru` عبور می‌کنند و کوکی غیرحساس `jolfa-locale` را ست می‌کنند.
+- مسیرهای قدیمی `/store`, `/store/products/...`, `/store/categories/...`, `/store/cart`, `/store/wishlist`, `/store/orders/...`, `/store/order-guide`, `/product/:slug` به مسیرهای Canonical هدایت می‌شوند.
+- پیشوندهای ناشناخته مانند `/de/products` به مسیر Catch-all زیر `[locale]` می‌روند و 404 محلی نمایش می‌دهند؛ هرگز صفحه معتبر فارسی برنمی‌گردانند.
+- Callback پرداخت طبق قرارداد Backend بدون پیشوند زبان است. برای `/orders/{token}/result` و `/orders/result`، در صورت وجود کوکی `jolfa-locale` غیرفارسی، middleware کاربر را به همان زبان هدایت می‌کند؛ در غیر این صورت فارسی پیش‌فرض است. منطق تأیید پرداخت تغییر نکرده است.
+- `/api/*`، `/_next/*`، `/og`، `/sitemap.xml`، `/robots.txt` و فایل‌های استاتیک از Locale Rewrite مستثنا هستند.
 
-## ۵. نقشه‌ی مسیرها
+### دیکشنری‌ها و تنظیمات زبان
 
-| مسیر | رندر شده توسط | توضیح |
-|---|---|---|
-| `/` | `app/page.tsx` | صفحه‌ی اصلی |
-| `/store`, `/store/collection/[slug]` | Server Components | لیست محصولات، فیلترها، صفحه‌بندی از طریق `lib/store.ts` |
-| `/collections`, `/collections/[slug]` | Server Components | مرور کالکشن‌ها |
-| `/product/[slug]` | Server Component + `ProductDetail` | صفحه‌ی جزئیات محصول |
-| `/store/cart` | کلاینت | `CartView` ← `lib/cart.ts` + `CreateOrderModal` |
-| `/store/orders` | کلاینت | لیست سفارش‌ها (صفحه‌بندی)، نیاز به عضویت |
-| `/store/orders/[token]` | کلاینت | جزئیات سفارش + پرداخت، نیاز به عضویت |
-| `/orders/result/[token]` | کلاینت | نتیجه پرداخت (موفق/ناموفق)، واکشی وضعیت رسمية سفارش |
-| `/orders/result` | کلاینت | خطای عمومی پرداخت (بدون token) |
-| `/wishlist` | کلاینت | `WishlistView`، پرامپت مهمان از طریق `WishlistLoginPrompt` |
-| `/login`, `/login/[phonenumber]` | کلاینت | ورود شماره موبایل ← ورود کد OTP |
-| `/about`, `/contact-me` | صفحات محتوای ثابت | |
+- `lib/i18n/config.ts`: تنظیمات هر زبان (`direction`, `urlPrefix`, `htmlLang`, `backendLang`, `ogLocale`, `nativeLabel`).
+- `lib/i18n/messages/{fa,en,ar,ru}.ts`: دیکشنری‌های Typed با کلیدهای یکسان؛ TypeScript کامل بودن زبان‌های `en/ar/ru` را نسبت به کلیدهای `fa` بررسی می‌کند.
+- `lib/i18n/routing.ts`: توابع `stripLocalePrefix`, `localizedPath`, `switchLocalePath`.
+- `lib/i18n/client.tsx`: `LocaleProvider` و `useI18n()` شامل `t`, `href`, `formatNumber`, `formatDate`.
+- `lib/i18n/server.ts`: ترجمه در Server Componentها.
+- `app/[locale]/layout.tsx` ریشه سند است و `lang`/`dir`، فونت‌ها، اسکریپت Bootstrap تم و Providerها را تنظیم می‌کند.
+- تغییر زبان مسیر، Slug و Query معتبر را تا حد امکان حفظ می‌کند.
 
-| مسیر API | پراکسی به | استفاده‌شده در |
-|---|---|---|
-| `POST /api/auth/login` | ورود بک‌اند | `LoginForm` |
-| `POST /api/auth/verify-otp` | تایید OTP بک‌اند | `OtpForm` |
-| `GET /api/auth/me` | بررسی نشست بک‌اند | `hooks/useMe.ts` |
-| `GET /api/auth/bootstrap` | ترکیب نشست+سبد خرید+علاقه‌مندی‌ها | `hooks/useBootstrap.ts` (تعریف‌شده، هنوز به Navbar وصل نشده) |
-| `/api/auth/addresses`, `/api/auth/addresses/[id]` | CRUD آدرس | `lib/addresses.ts` |
-| `/api/auth/provinces`, `/api/auth/provinces/[id]/cities` | داده‌ی مرجع مکانی | `lib/locations.ts` |
-| `/api/cart`, `/api/cart/items`, `/api/cart/items/[sku]` | CRUD سبد خرید | `lib/cart.ts` |
-| `/api/wishlist`, `/api/wishlist/items`, `/api/wishlist/items/[slug]` | CRUD لیست علاقه‌مندی‌ها | `lib/wishlist.ts` |
-| `GET /api/orders`, `POST /api/orders` | لیست سفارش‌ها + ایجاد | `services/orders.service.ts` |
-| `GET /api/orders/[token]` | جزئیات تک سفارش | `lib/checkout.ts` |
-| `PATCH /api/orders/[token]/address` | بروزرسانی آدرس سفارش | `lib/checkout.ts` |
-| `POST /api/orders/[token]/cancel` | لغو سفارش | `lib/checkout.ts` |
-| `POST /api/orders/[token]/items` | افزودن آیتم سفارش | `lib/checkout.ts` |
-| `PATCH /api/orders/[token]/items/[item_id]` | بروزرسانی تعداد آیتم | `lib/checkout.ts` |
-| `DELETE /api/orders/[token]/items/[item_id]` | حذف آیتم سفارش | `lib/checkout.ts` |
-| `POST /api/orders/[token]/pay` | آغاز پرداخت | `lib/checkout.ts` |
-| `GET /api/checkout/gateways` | لیست درگاه‌های پرداخت | `lib/checkout.ts` |
+### قرارداد زبان Backend
 
-## ۶. مدیریت وضعیت (State Management)
+پارامتر `lang` فقط به Endpointهایی ارسال می‌شود که در `docs/backend.yaml` مستند شده‌اند:
 
-- **وضعیت سمت سرور** — TanStack Query مالک هر چیزی است که از بک‌اند می‌آید. هر دامنه در `lib/` توابع async ساده (`getCart`، `addCartItem`، …) به‌همراه هوک‌های `useX`/`useMutateX` متناظر export می‌کند؛ کلیدهای کوئری به‌صورت متمرکز در `lib/queryKeys.ts` نگه‌داری می‌شوند تا invalidation بین فایل‌ها سازگار بماند. `lib/providers.tsx` تنظیمات غیرپیش‌فرض عمدی برای `QueryClient` دارد (`retry: 1`، `staleTime: 30_000`، `refetchOnWindowFocus: false`) — مقادیر پیش‌فرض کتابخانه باعث تلاش مجدد چندباره روی خطاهای گذرا و refetch در هر ناوبری برای سبد خرید/علاقه‌مندی‌ها می‌شد.
-- **وضعیت UI سمت کلاینت** — یک Context واحد در React به نام `AppStateProvider` (`lib/app-state.tsx`)، که فعلاً فقط برای نوتیفیکیشن toast استفاده می‌شود. هیچ store سراسری به‌سبک Redux/Zustand وجود ندارد؛ برنامه تا حد امکان روی کش React Query به‌عنوان منبع حقیقت تکیه می‌کند.
-- **فرم‌ها** — react-hook-form همراه با اسکیمای zod، تعریف‌شده کنار هر کامپوننت فرم.
+- محصولات (لیست/جزئیات)، دسته‌بندی‌ها، سبد خرید، علاقه‌مندی‌ها، بلاگ (لیست/جزئیات)، Sitemap نوشته‌ها و نظرات محصول.
+- `lib/store.ts`، `lib/blog-data.ts` و `lib/seo/sitemap.ts` در Fetchهای سرور `lang` را اضافه می‌کنند.
+- `lib/cart.ts` و `lib/wishlist.ts` آن را ارسال و Route Handlerها از طریق `lib/backend-lang.ts` به Backend منتقل می‌کنند.
+- Auth، آدرس‌ها، استان/شهر، سفارش‌ها، درگاه‌ها، صوت، گالری، Site Schema و Sitemap محصولات/دسته‌بندی‌ها هرگز `lang` نمی‌گیرند.
+- مقادیر و خطاهای Backend برای Endpointهای بدون زبان عیناً نمایش داده می‌شوند؛ متن‌های ثابت Frontend ترجمه شده‌اند.
 
-## ۷. سفارش‌ها و پرداخت
+## ۴. سیستم طراحی و تم
 
-سفارش‌ها از سبد خرید ایجاد و از طریق صفحه جزئیات سفارش مدیریت می‌شوند. جریان پرداخت گیت‌دار عضویت است و به درگاه پرداخت خارجی هدایت می‌شود.
+- پالت رسمی در `app/globals.css`: Navy `#08063A`، Orange `#C44900`، Burgundy `#43031F`، White `#FFFFFF`، Black `#000000`، Green `#183A37`، Cream `#EFD6AC`، Turquoise `#ABE6DF`.
+- توکن‌های Semantic روشن/تیره طبق `specs/001-jolfa-coffee-storefront/contracts/design-system.md` پیاده شده‌اند: `paper`, `paper-elevated`, `ink`, `ink-secondary`, `line`, `line-subtle`، حالت‌های Hover/Active/Disabled اکشن‌ها، لینک‌ها، Focus دوگانه، Feedbackهای Success/Warning/Error/Info، Scrim و Danger text/border.
+- توکن‌های shadcn (`background`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`) به همین توکن‌ها متصل‌اند.
+- `lib/theme.tsx`: `ThemeProvider` با ذخیره‌سازی در `localStorage` کلید `jolfa-theme`، پیش‌فرض بر اساس ترجیح سیستم، Fallback روشن و رفتار امن در نبود Storage.
+- `lib/theme-script.ts`: اسکریپت Pre-hydration برای جلوگیری از پرش تم.
+- `components/ThemeToggle.tsx`: در Header دسکتاپ و منوی موبایل در دسترس است.
+- فونت‌ها: IRANSansXFaNum/Gofteh برای فارسی، Inter + Instrument Serif برای انگلیسی، Inter با Fallback سیستم برای روسی و Fallback سیستم برای پوشش حروف عربی.
+- هر دو انتخابگر `[data-theme="dark"]` و `.dark` پشتیبانی می‌شوند.
 
-```mermaid
-flowchart TD
-    A["سبد خرید (/store/cart)"] -->|"CreateOrderModal"| B["POST /api/orders/"]
-    B -->|"201 Created"| C["هدایت به /store/orders/[token]"]
-    C --> D["صفحه جزئیات سفارش"]
-    D -->|"انتخاب درگاه"| E["POST /api/orders/[token]/pay/"]
-    E -->|"redirect_url"| F["درگاه پرداخت خارجی"]
-    F -->|"Callback"| G["GET /api/payments/callback/{gateway}/"]
-    G -->|" واکشی وضعیت رسمية"| H["GET /api/orders/[token]"]
-    H --> I{"وضعیت پرداخت"}
-    I -->|"paid"| J["سفارش تایید شده"]
-    I -->|"pending_payment"| K["هنوز در انتظار"]
-    I -->|"cancelled/expired"| L["سفارش ناموفق"]
-```
+## ۵. ارتباط با Backend
 
-**جریان داده:** `UI → hooks (lib/checkout.ts) → service (services/orders.service.ts) → API Route Handlers (app/api/orders/**) → Backend`
+### پراکسی BFF هم‌مبدأ
 
-**رفتارهای کلیدی:**
-- ایجاد سفارش سبد خرید فعال را به سفارش تبدیل می‌کند؛ سبد خرید بعد از ایجاد invalidate می‌شود.
-- لیست سفارش‌ها (`/store/orders`) به‌صورت صفحه‌بندی شده از طریق `PaginatedResponse<Order>` است.
-- جزئیات سفارش (`/store/orders/[token]`) خلاصه سفارش، آیتم‌ها، آدرس و عملیات پرداخت را نمایش می‌دهد.
-- انتخاب درگاه پرداخت فقط از فیلدهای `PaymentGateway` استفاده می‌کند (`id`، `title`، `badge`، `description`، `min_amount`، `max_amount`). هیچ اعتبار (credential) لو داده نمی‌شود.
-- اولین درگاه موجود به‌صورت پیش‌فرض در `PaymentAction` انتخاب می‌شود.
-- پس از هدایت پرداخت، کال‌بک بک‌اند وضعیت رسمی سفارش را تعیین می‌کند — فرانت‌اند هرگز به پارامتر query اعتماد نمی‌کند.
-- صفحات نتیجه پرداخت (`/orders/result/[token]`، `/orders/result`) سفارش را از بک‌اند واکشی می‌کنند تا وضعیت واقعی را نمایش دهند.
-- مقادیر `OrderStatus`: `pending_payment`، `paid`، `cancelled`، `expired`.
+- `lib/backend-client.ts`: `backendFetch` و `buildProxyHeaders` با CSRF، Cookie، `X-CSRFToken`، `Referer` و انتقال همه `Set-Cookie`ها.
+- `utils/forwardSetCookie.ts`: انتقال جداگانه هر Set-Cookie.
+- `lib/api-client.ts`: پوشش Fetch سمت کلاینت با CSRF و نرمال‌سازی خطا.
+- `lib/api-fallback.ts`: پیام‌های جایگزین متعلق به Frontend در Route Handlerها را بر اساس کوکی `jolfa-locale` محلی می‌کند؛ پیام‌های Backend را تغییر نمی‌دهد.
+- Auth، Addresses، Provinces/Cities، Cart، Wishlist، Checkout، Orders، Audio و Revalidate همه در `app/api/**` حفظ شده‌اند.
+- `app/api/search`: پل جستجوی عمومی که درخواست مرورگر را به جستجوی مستند محصولات Backend منتقل می‌کند تا `SearchDialog` مستقیماً به Backend درخواست نزند.
+- `app/api/audio`: فقط از Origin تنظیم‌شده در `NEXT_PUBLIC_BACKEND_BASE_URL` با پشتیبانی Range صوت را Proxy می‌کند.
+- Cart و Wishlist در Route Handlerها پارامتر `lang` را به Backend منتقل می‌کنند.
 
-### ۷.۱ جریان کامل پرداخت
+### دریافت داده عمومی در سرور
 
-```text
-/store/cart
-→ "ادامه فرآیند خرید"
-→ CreateOrderModal (یادداشت سفارش اختیاری)
-→ POST /api/orders/ { address_id, customer_note }
-→ سفارش ایجاد شد (سبد خرید invalidate شد)
-→ هدایت به /store/orders/[token]
-→ OrderDetail رندر می‌کند PaymentAction
-→ GET /api/checkout/gateways/ (درگاه‌ها بارگذاری شدند)
-→ اولین درگاه به‌صورت خودکار انتخاب شد
-→ کاربر روی "پرداخت" کلیک کرد
-→ POST /api/orders/[token]/pay/ { gateway_id }
-→ بک‌اند redirect_url برگرداند
-→ window.location.href = redirect_url (redirect کامل مرورگر)
-→ درگاه پرداخت خارجی
-→ کال‌بک بک‌اند (GET /api/payments/callback/{gateway}/)
-→ بک‌اند وضعیت سفارش را به‌روزرسانی کرد
-→ هدایت به /orders/[token]/result?status=success|failed
-   یا /orders/result?status=error (بدون token)
-→ صفحه نتیجه GET /api/orders/[token] را واکشی کرد (رسمی)
-→ نمایش وضعیت سفارش از بک‌اند (paid/pending_payment/cancelled/expired)
-```
+- `lib/store.ts`: محصولات با پارامترهای مستند `lang`, `category`, `featured`, `in_stock`, `ordering`, `page`, `page_size`, `search`؛ بدون هیچ وابستگی به Collections.
+- `lib/blog-data.ts`: بلاگ با `lang`, ordering, featured, period, page_size.
+- `lib/gallery.ts`: گالری مشتریان با کش ساعتی و خطای امن.
+- کش صفحات عمومی با `revalidate: 300` و Tagهای موجود.
+- در صورت عدم دسترسی به Backend، صفحات اصلی و لیست‌ها حالت خطای محلی نشان می‌دهند و Build استاتیک نمی‌شکند؛ صفحات جزئیات خطای 404/Error محلی دارند.
 
-## ۸. احراز هویت و عضویت
+## ۶. مدیریت وضعیت
 
-ورود با شماره موبایل + کد یک‌بارمصرف است، بدون رمز عبور. جریان کار: `components/Auth/LoginForm.tsx` شماره موبایل را می‌گیرد و از طریق `app/api/auth/login/route.ts` (پراکسی) ارسال می‌کند؛ کاربر به `/login/[phonenumber]` می‌رود، جایی که `components/Auth/OtpForm.tsx` کد ۵رقمی را می‌گیرد و از طریق `app/api/auth/verify-otp/route.ts` تایید می‌کند. تمام مسیرهای `app/api/auth/*` پراکسی‌های نازک سمت سرور هستند (بخش ۳) — دلیل وجودشان این است که کوکی نشست بک‌اند بتواند هم‌مبدأ ست شود.
+- TanStack Query با همان تنظیمات `retry: 1`, `staleTime: 30_000`, `refetchOnWindowFocus: false`.
+- Query Keyها در `lib/queryKeys.ts` متمرکزند: کلیدهای پایه برای Invalidation (`cart`, `wishlist`, ...) و کلیدهای وابسته به زبان (`cartFor(locale)`, `wishlistFor(locale)`, `products.search(locale, query)`).
+- `lib/app-state.tsx` همچنان فقط Toast را مدیریت می‌کند. Locale و Theme Providerهای مستقل و سبک دارند و Global Store جدیدی اضافه نشده است.
 
-**بررسی وضعیت عضویت:** از `useMembership()` (`hooks/useMembership.ts`) استفاده کنید — تنها جایی در برنامه که باید پاسخ دهد «آیا این بازدیدکننده یک عضو ثبت‌نام‌شده است یا مهمان». این هوک، `useMe()` (`hooks/useMe.ts` ← تابع `getMe()` در `services/auth.service.ts` ← `GET /api/auth/me`) را در خود می‌پیچد و این خروجی را ارائه می‌دهد:
+## ۷. منطق تجاری حفظ‌شده
 
-```ts
-const { user, isMember, isGuest, isLoading, isError } = useMembership();
-```
+این بخش‌ها از نظر رفتاری تغییر نکرده‌اند و فقط UI، تم، ترجمه و نگاشت فیلدهای نمایشی اصلاح شده است:
 
-این هوک به‌شکل **fail-closed** عمل می‌کند: `isMember` فقط زمانی `true` است که کاربر با موفقیت تایید شده باشد — بررسی در حال بارگذاری یا با خطا، برای هر تصمیم گیت‌بندی مثل «مهمان» در نظر گرفته می‌شود، بنابراین شبکه‌ی کند یا مشکل موقت بک‌اند هرگز نمی‌تواند دسترسی مخصوص عضو را اعطا کند. هر منطق جدید وابسته به عضویت باید از طریق `useMembership()` انجام شود، نه یک فراخوانی مستقیم و جدید به `useMe()`.
+- ورود موبایل + OTP، کوکی نشست، پروفایل، خروج و CRUD آدرس (OTP همچنان پنج‌رقمی و Resend از طریق همان درخواست Login است).
+- سبد مهمان با `cart_token`، افزودن/تغییر تعداد/حذف و مجموع محاسبه‌شده توسط Backend. UI قیمت واحد و مجموع Backend را نشان می‌دهد و قیمت فروش جدید محاسبه نمی‌کند.
+- Wishlist همچنان عضومحور است (`enabled: !!me`) و با OpenAPI هم‌خوان است.
+- انتخاب/ثبت آدرس، ایجاد سفارش از سبد، لیست/جزئیات سفارش، تغییر آدرس، مدیریت آیتم‌ها، لغو، درگاه‌ها، شروع پرداخت، Redirect کامل، Callback بدون پیشوند و Refetch رسمی وضعیت سفارش.
+- `useMembership` همچنان Fail-closed است.
+- UI سفارش با فیلدهای مستند Backend هم‌راستا شد: `OrderItem` (`id`, `title`, `sku`, `options`, `quantity`, `unit_price`, `total_price`, `image`) و `OrderList` (`items_count`). مبلغ هر ردیف از `total_price` و خلاصه‌ها از مبالغ Backend می‌آیند.
+- مسیرهای تکراری قدیمی نتیجه پرداخت حذف شدند؛ `/orders/[token]/result` تنها صفحه رسمی نتیجه است.
 
-**دسترسی مهمان در مقابل عضو:**
-- سبد خرید (`/cart`، `lib/cart.ts`، `app/api/cart/*`) کاملاً برای مهمان‌ها کار می‌کند — هویت سبد خرید یک کوکی صادرشده توسط بک‌اند است و ربطی به وضعیت ورود ندارد.
-- تسویه‌حساب (`components/CheckoutModal.tsx`) برای همه باز است؛ مرحله‌ی جمع‌آوری اطلاعات آن برای مهمان هم در دسترس است. فقط مرحله‌ی پرداخت گیت‌بندی شده و از طریق `useMembership()` بررسی می‌شود.
-- بعد از تایید موفق OTP، `OtpForm.tsx` هر دو کوئری عضویت و سبد خرید را invalidate می‌کند تا UI بلافاصله وضعیت جدید ورود را نشان دهد، بدون نیاز به منتظرماندن برای منقضی‌شدن staleness کش `useMe()`.
+## ۸. مرز نمایش قیمت
 
-## ۹. قرارداد مرز داده (Data Boundary)
+- `lib/price.ts` تنها مرجع قالب‌بندی مبلغ است.
+- `formatBackendAmount` مقدار عددی دقیق را بدون نماد یا واحد ارز و بدون تبدیل تومان/ریال یا نرخ ارز، با قالب زبان فعال نمایش می‌دهد.
+- `price: null` پیام محلی «قیمت در دسترس نیست» را نشان می‌دهد و افزودن آن Variant را غیرفعال می‌کند.
+- Product JSON-LD هیچ `offers`، `price` یا `priceCurrency` تولید نمی‌کند چون قرارداد Backend ارز را مشخص نکرده است.
 
-به JSON دریافتی از بیرون فقط تا مرز ماژول اعتماد می‌شود. جایی که مشاهده شده پاسخ بک‌اند بین اندپوینت‌های مختلف در شکل داده تفاوت دارد (مثلاً یک فیلد مرتبط در یک پاسخ به‌صورت شناسه‌ی ساده و در پاسخ دیگر به‌صورت آبجکت تودرتوی `{id, name}` برگردانده می‌شود)، تابع fetch همان دامنه شکل داده را یک‌بار نرمال‌سازی می‌کند — پیش از آنکه به کامپوننت یا کش React Query برسد — به‌جای دفاع در برابر آن در هر نقطه‌ی مصرف. برای نمونه‌ی فعلی به `normalizeAddress()`/`toId()` در `lib/addresses.ts` نگاه کنید (فیلدهای استان/شهر).
+## ۹. صفحات
 
-## ۱۰. متغیرهای محیطی
+- **خانه**: Hero با تصویر رسمی دانه‌های قهوه، آمار تأییدشده، محصولات ویژه/جدید، دسته‌بندی‌ها، داستان برند، بلاگ، گالری مشتریان و CTA؛ بدون نظر ساختگی یا Newsletter.
+- **محصولات**: جستجو، دسته‌بندی، Featured، موجودی، مرتب‌سازی مستند و Pagination با حالت‌های خالی/خطا.
+- **جزئیات محصول**: محتوای محلی Backend، گالری، Variantها، موجودی، قیمت خنثی، صوت، Wishlist، سبد، پیشنهادهای غیرکالکشنی (دسته‌بندی مشابه یا جدیدترین‌ها)، بازدیدهای اخیر و JSON-LD ایمن.
+- **دسته‌بندی‌ها**: لیست/جزئیات محلی، سلسله‌مراتب، انتخاب `image_dark` بر اساس تم، محصولات از طریق فیلتر Catalog.
+- **درباره ما**: متن دقیق تأییدشده فارسی (همیشه با RTL)، آمار `120+`، `97%` و `5+`، لینک رسمی Instagram و تصاویر موجود برند. نسخه‌های غیرفارسی `noindex` هستند و متن اصلی فارسی را با اطلاع‌رسانی رسمی‌نبودن ترجمه نشان می‌دهند. هیچ آدرس یا نقشه‌ای ساخته نشده است.
+- **بلاگ**: لیست/جزئیات محلی، پاک‌سازی HTML (`lib/sanitize-html.ts`) قبل از `dangerouslySetInnerHTML`، Media و محصولات مرتبط.
+- **تماس**: صفحه اطلاع‌رسانی حداقلی فقط با Instagram رسمی؛ بدون فرم جعلی.
+- **قوانین**: اطلاع‌رسانی محافظه‌کارانه درباره در دسترس نبودن متن حقوقی تأییدشده.
+- **راهنمای خرید**: مراحل واقعی روند فعلی سفارش و اطلاع‌رسانی محدودیت فروش داخلی.
+- **Header/Footer**: لوگوی جلفا، ناوبری واکنش‌گرا، جستجو، تم، زبان، سبد، حساب کاربری و Instagram رسمی؛ بدون برند قدیمی یا نمادهای اعتماد غیرمرتبط.
 
-| متغیر | کاربرد |
-|---|---|
-| `NEXT_PUBLIC_BACKEND_BASE_URL` | آدرس پایه‌ی بک‌اند خارجی؛ استفاده‌شده در `utils/getURL.ts` (مقصد پراکسی سمت سرور) و `next.config.ts` (میزبان مجاز تصویر) |
-| `NEXT_PUBLIC_FRONTEND_BASE_URL` | آدرس پایه‌ی خودِ این برنامه، در کنار آدرس بک‌اند export می‌شود برای کدی که نیاز به ساخت لینک مطلق به خودش دارد |
-| `NEXT_PUBLIC_REFERER` | آدرس پایه‌ی canonical فرودمگاهی (مثل `https://adagiostyle.ir`); به‌عنوان هدر `Referer` در برخورد با بک‌اند و برای URLهای canonical استفاده می‌شود |
+## ۱۰. SEO و کش
 
-## ۱۱. مدیریت خطا و امنیت
+- `lib/seo/site.ts`: دامنه `https://jolfa-coffee.com` با اولویت Envهای موجود؛ سازنده URL محلی، Hreflang و Normalize مسیرهای قدیمی.
+- `lib/seo/metadata.ts`: Canonical خودارجاع هر زبان، `hreflang` برای زبان‌های موجود، `x-default`، OG Locale، OG/Twitter و متادیتای مقاله. `meta_tag.canonical_url` Backend به مسیر زبان فعال نرمال می‌شود.
+- `lib/seo/schema.ts`: Organization، WebSite، WebPage، BreadcrumbList، ItemList، Blog/BlogPosting، AboutPage و ProductGroup/Product بدون Offer/Rating/Review ساختگی. هیچ اطلاعات برند قدیمی در Schema نیست.
+- `lib/seo/sitemap.ts` + `app/sitemap.ts`: URLهای محلی صفحات عمومی، محصولات فعال، دسته‌بندی‌ها و نوشته‌های منتشرشده؛ بدون Collections؛ Fetch نوشته‌ها با `lang` مستند و حذف تکراری‌ها؛ Fallback 300 ثانیه. About فقط فارسی است چون نسخه غیرفارسی Index نمی‌شود.
+- `app/robots.ts`: مسدودسازی `/api/` و مسیرهای خصوصی در همه زبان‌ها و معرفی Sitemap.
+- `app/og/route.tsx`: تصویر OG با برند و پالت جلفا.
+- `app/api/revalidate/route.ts`: حفظ کامل قرارداد Secret، 401/503/400، Payload (`product|collection|category|post|all`) و Tagها؛ Revalidate مسیرهای محلی و Aliasهای قدیمی. `collection` فقط برای سازگاری Webhook پذیرفته می‌شود.
+- `SEO_REVALIDATE_SECRET` فقط سمت سرور است. هدر `X-Robots-Tag` در محیط غیر production حفظ شده است.
 
-**بررسی‌های رسمی بک‌اند:**
-- مجوزدهی و مالکیت سفارش
-- وضعیت پرداخت (فرانت‌اند هرگز به پارامترهای query اعتماد نمی‌کند)
-- وضعیت قابل‌پرداخت بودن سفارش (`is_payable`، `is_expired`)
-- اعتبار درگاه (فقط درگاه‌های فعال برگردانده می‌شوند)
+## ۱۱. رسانه و پیکربندی
 
-**فرانت‌اند مدیریت می‌کند:**
-- 400 (خطاهای اعتبارسنجی) → toast با پیام بک‌اند
-- 401 (غیرمجاز) → به عنوان مهمان در نظر گرفته می‌شود، گیت عضویت از طریق `useMembership()`
-- 404 (سفارش یافت نشد) → حالت خطا با دکمه تلاش دوباره
-- خرابی شبکه → toast، دکمه‌های تلاش دوباره
-- سفارش‌های منقضی شده (`is_expired`) → UI پرداخت غیرفعال با پیام
-- درگاه‌های غیرفعال → «درگاه پرداختی فعال نیست»
-- شکست پرداخت → toast با خطای بک‌اند، ماندن در جزئیات سفارش
-- پاسخ‌های غیرمنتظره → پیام‌های پیش‌فرض عمومی
+- `next.config.ts` الگوهای تصویر را از `NEXT_PUBLIC_BACKEND_BASE_URL` می‌سازد؛ Hostهای برند قدیمی حذف شدند.
+- Audio Proxy فقط Origin تنظیم‌شده Backend را می‌پذیرد.
+- Redirectهای قدیمی از `next.config.ts` به `middleware.ts` منتقل شدند تا با Locale Routing تداخل نداشته باشند.
 
-**امنیت:**
-- هیچ اعتبار درگاهی به فرانت‌اند لو داده نمی‌شود
-- هیچ اعتبار پرداخت/نشست در ذخیره‌سازی مرورگر نگهداری نمی‌شود
-- Redirect کامل مرورگر (`window.location.href`) برای درگاه خارجی
-- توکن CSRF برای آغاز پرداخت forward می‌شود
-- تمام درخواست‌های Stateful از طریق پراکسی هم‌مبدأ با forward کردن کوکی
+## ۱۲. وابستگی‌های باز
 
-## ۱۲. نقاط ناتمام شناخته‌شده
-
-- `hooks/useBootstrap.ts` / `GET /api/auth/bootstrap` نشست + تعداد سبد خرید + تعداد لیست علاقه‌مندی‌ها را در یک فراخوانی ترکیب می‌کند، اما فعلاً چیزی از این هوک استفاده نمی‌کند — Navbar/MobileBottomNav هنوز فراخوانی‌های جداگانه دارند. وصل‌کردن آن یک درخواست به‌ازای هر ناوبری را حذف می‌کند.
+1. واحد/نماد/قالب رسمی ارز و رفتار نهایی قیمت‌های Null.
+2. ترجمه رسمی About برای `en/ar/ru` و متن تأییدشده محدودیت خرید بین‌المللی.
+3. اطلاعات تماس، آدرس/نقشه (در صورت نیاز)، متون حقوقی و راهنمای ارسال رسمی جلفا.
+4. محتوای `meta_tag`، `json_ld`، `breadcrumb_ld` و `/api/seo/site-schema/` در Backend باید برای جلفا و ارز تأیید شود.
+5. حفره‌های زبان در Endpointهای بدون `lang` و سیاست نمایش خطاهای Backend.
+6. سیاست Slug/زبان نوشته‌های بلاگ؛ رفتار فعلی بر اساس `lang` و فیلد `language` پاسخ است.
+7. تست‌های قبلی مربوط به ساختار پیش از بازطراحی هستند و طبق سیاست این مرحله اجرا یا گسترش داده نشدند.

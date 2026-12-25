@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,240 +14,134 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/Profile/UserAvatar";
 import { useUpdateProfile } from "@/hooks/useUpdateProfile";
 import { useAppState } from "@/lib/app-state";
 import { ApiClientError } from "@/lib/api-client";
-import { getUserDisplayName } from "@/lib/user";
+import { useI18n } from "@/lib/i18n/client";
+import { formatUserPhone, getUserDisplayName } from "@/lib/user";
 import type { User } from "@/types/auth";
 
-const MAX_AVATAR_URL_LENGTH = 2048;
 const MAX_FULL_NAME_LENGTH = 80;
 
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-const profileSchema = z.object({
-  full_name: z
-    .string()
-    .max(
-      MAX_FULL_NAME_LENGTH,
-      `نام کامل نمی‌تواند بیشتر از ${MAX_FULL_NAME_LENGTH} کاراکتر باشد.`,
-    ),
-  avatar: z
-    .string()
-    .max(
-      MAX_AVATAR_URL_LENGTH,
-      "آدرس تصویر بیش از حد طولانی است.",
-    )
-    .refine(
-      (value) => value.trim() === "" || isHttpUrl(value.trim()),
-      "آدرس تصویر باید یک لینک معتبر با http:// یا https:// باشد.",
-    ),
-});
-
-type ProfileFormValues = z.infer<typeof profileSchema>;
-
-interface ProfileFormProps {
-  user: User;
-  onCancel: () => void;
-  onSaved: () => void;
-}
-
+/** Edit personal information: the user's display name (save/cancel). */
 export default function ProfileForm({
   user,
   onCancel,
   onSaved,
-}: ProfileFormProps) {
+}: {
+  user: User;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useI18n();
   const { showToast } = useAppState();
   const updateProfile = useUpdateProfile();
+
+  const profileSchema = useMemo(
+    () =>
+      z.object({
+        full_name: z
+          .string()
+          .max(MAX_FULL_NAME_LENGTH, t("profileNameMax", { max: MAX_FULL_NAME_LENGTH })),
+      }),
+    [t],
+  );
+
+  type ProfileFormValues = z.infer<typeof profileSchema>;
 
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     setError,
     clearErrors,
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
-    defaultValues: {
-      full_name: user.full_name ?? "",
-      avatar: user.avatar ?? "",
-    },
+    defaultValues: { full_name: user.full_name ?? "" },
   });
 
-  const fullName = watch("full_name");
-  const avatar = watch("avatar");
   const isPending = updateProfile.isPending;
 
   const onSubmit = handleSubmit((values) => {
     if (isPending) return;
-
     clearErrors("root.server");
     updateProfile.mutate(
-      {
-        full_name: values.full_name.trim(),
-        avatar: values.avatar.trim(),
-      },
+      { full_name: values.full_name.trim() },
       {
         onSuccess: () => {
-          showToast("پروفایل با موفقیت به‌روزرسانی شد");
+          showToast(t("profileSavedToast"));
           onSaved();
         },
         onError: (error) => {
           if (error instanceof ApiClientError) {
-            for (const [field, messages] of Object.entries(
-              error.fieldErrors ?? {},
-            )) {
+            for (const [field, messages] of Object.entries(error.fieldErrors ?? {})) {
               const message = messages[0];
               if (!message) continue;
-
-              if (field === "full_name" || field === "avatar") {
+              if (field === "full_name") {
                 setError(field, { type: "server", message });
               } else {
                 setError("root.server", { type: "server", message });
               }
             }
-
             showToast(error.message);
             return;
           }
-
-          setError("root.server", {
-            type: "server",
-            message: "ذخیره پروفایل ناموفق بود. دوباره تلاش کن.",
-          });
+          setError("root.server", { type: "server", message: t("profileSaveError") });
         },
       },
     );
   });
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="rounded-[20px] border border-white/8 bg-[#111111] p-5 md:p-7"
-    >
-      <div className="mb-6 flex items-center gap-4">
-        <UserAvatar
-          user={{ full_name: fullName, avatar: avatar }}
-          size={64}
-        />
-        <div className="min-w-0">
-          <p className="text-sm font-bold text-foreground">تصویر پروفایل</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            آدرس اینترنتی تصویر را وارد کن؛ اگر خالی باشد، حرف اول نام نمایش
-            داده می‌شود.
-          </p>
-        </div>
+    <form onSubmit={onSubmit} noValidate className="rounded-2xl border border-line-subtle bg-card p-5 text-card-foreground md:p-7">
+      <div className="mb-6">
+        <p className="text-sm font-bold">{t("profileEditPersonal")}</p>
+        <p className="mt-1 text-xs leading-5 text-ink-secondary">
+          {t("profilePersonalDesc")}
+        </p>
       </div>
 
       <FieldGroup>
         <Field data-invalid={Boolean(errors.full_name)}>
-          <FieldLabel htmlFor="profile-full-name">نام کامل</FieldLabel>
+          <FieldLabel htmlFor="profile-full-name">{t("profileFullNameLabel")}</FieldLabel>
           <Input
             id="profile-full-name"
             autoComplete="name"
-            placeholder="نام و نام خانوادگی"
+            placeholder={t("profileFullNamePlaceholder")}
             aria-invalid={Boolean(errors.full_name)}
             disabled={isPending}
-            className="h-11 rounded-xl px-3"
             {...register("full_name")}
           />
-          {errors.full_name && (
-            <FieldError>{errors.full_name.message}</FieldError>
-          )}
-        </Field>
-
-        <Field data-invalid={Boolean(errors.avatar)}>
-          <FieldLabel htmlFor="profile-avatar">آدرس تصویر پروفایل</FieldLabel>
-          <div className="flex gap-2">
-            <Input
-              id="profile-avatar"
-              dir="ltr"
-              inputMode="url"
-              autoComplete="url"
-              placeholder="https://example.com/avatar.jpg"
-              aria-invalid={Boolean(errors.avatar)}
-              disabled={isPending}
-              className="h-11 rounded-xl px-3 text-start"
-              {...register("avatar")}
-            />
-            {avatar.trim() && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isPending}
-                onClick={() =>
-                  setValue("avatar", "", {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-                className="h-11 shrink-0 rounded-xl px-3 text-xs"
-              >
-                حذف تصویر
-              </Button>
-            )}
-          </div>
-          <FieldDescription>
-            این فیلد فقط آدرس تصویر را می‌پذیرد؛ آپلود فایل در این صفحه وجود
-            ندارد.
-          </FieldDescription>
-          {errors.avatar && <FieldError>{errors.avatar.message}</FieldError>}
+          {errors.full_name && <FieldError>{errors.full_name.message}</FieldError>}
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="profile-phone">شماره موبایل</FieldLabel>
-          <Input
-            id="profile-phone"
-            dir="ltr"
-            value={user.phone}
-            readOnly
-            disabled
-            className="h-11 rounded-xl px-3 text-start"
-          />
+          <FieldLabel htmlFor="profile-phone">{t("profilePhone")}</FieldLabel>
+          <Input id="profile-phone" dir="ltr" value={user.phone} readOnly disabled className="text-start" />
           <FieldDescription>
-            شماره موبایل حساب {getUserDisplayName(user)} قابل ویرایش نیست.
+            {t("profilePhoneReadonly", { name: getUserDisplayName(user, t("profileFallbackName")) })}
           </FieldDescription>
         </Field>
       </FieldGroup>
 
       {errors.root?.server?.message && (
-        <p
-          role="alert"
-          className="mt-4 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-        >
+        <p role="alert" className="feedback-error mt-4 rounded-xl px-4 py-3 text-sm">
           {errors.root.server.message}
         </p>
       )}
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-        <Button
-          type="submit"
-          disabled={isPending}
-          className="h-11 flex-1 rounded-full text-sm font-bold"
-        >
-          {isPending ? "در حال ذخیره…" : "ذخیره تغییرات"}
+        <Button type="submit" disabled={isPending} className="h-11 flex-1 rounded-full text-sm font-bold">
+          {isPending ? t("profileSaving") : t("profileSave")}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isPending}
-          onClick={onCancel}
-          className="h-11 flex-1 rounded-full text-sm"
-        >
-          انصراف
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isPending} className="h-11 flex-1 rounded-full text-sm">
+          {t("profileCancel")}
         </Button>
       </div>
+
+      <p className="mt-4 text-xs leading-6 text-ink-secondary">
+        {t("profilePhone")}: <span dir="ltr">{formatUserPhone(user.phone) || "—"}</span>
+      </p>
     </form>
   );
 }

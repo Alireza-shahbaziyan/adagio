@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend, frontend, referer } from "@/utils/getURL";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "دریافت درگاه‌های پرداخت ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error fetching payment gateways" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

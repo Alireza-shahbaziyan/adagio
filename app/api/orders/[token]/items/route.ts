@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
@@ -21,7 +22,7 @@ export async function POST(
       body.quantity < 1
     ) {
       return NextResponse.json(
-        { detail: "اطلاعات آیتم نامعتبر است" },
+        { detail: apiFallback(req, "invalid") },
         { status: 400 },
       );
     }
@@ -43,7 +44,7 @@ export async function POST(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "افزودن آیتم ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -54,7 +55,7 @@ export async function POST(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error adding order item" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

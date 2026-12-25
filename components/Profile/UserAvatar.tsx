@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UserRound } from "lucide-react";
 
-import { UserIcon } from "@/components/icons";
+import { DEFAULT_AVATAR, resolveAvatarUrl } from "@/lib/avatar";
 import { getUserInitial } from "@/lib/user";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/auth";
@@ -13,40 +14,47 @@ interface UserAvatarProps {
   className?: string;
 }
 
+type FallbackStage = "avatar" | "default" | "initial";
+
 /**
- * Renders a user's avatar with a graceful fallback when the URL is missing
- * or the image fails to load. A plain <img> is intentional here: avatars are
- * user-supplied URLs, and <img> cannot crash the page on an unconfigured host
- * the way next/image can. `onError` swaps in initials/the user icon.
+ * Renders a user's avatar. Missing, null or invalid sources fall back to the
+ * built-in default avatar; only if that asset itself fails to load does the
+ * initial letter take over, so a broken image placeholder never shows.
  */
 export function UserAvatar({ user, size = 32, className }: UserAvatarProps) {
-  const src = user?.avatar?.trim() ?? "";
-  const [failed, setFailed] = useState(false);
+  const resolved = resolveAvatarUrl(user?.avatar);
+  const [stage, setStage] = useState<FallbackStage>("avatar");
 
   useEffect(() => {
-    setFailed(false);
-  }, [src]);
+    setStage("avatar");
+  }, [resolved]);
 
-  const showImage = Boolean(src) && !failed;
+  const src = stage === "avatar" ? resolved : DEFAULT_AVATAR;
   const initial = getUserInitial(user);
 
   return (
     <span
       aria-hidden="true"
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-[#222222] text-foreground",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line-subtle bg-action-hover text-action-hover-foreground",
         className,
       )}
       style={{ width: size, height: size }}
     >
-      {showImage ? (
+      {stage !== "initial" ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
           alt=""
           width={size}
           height={size}
-          onError={() => setFailed(true)}
+          onError={() =>
+            setStage((current) =>
+              current === "avatar" && resolved !== DEFAULT_AVATAR
+                ? "default"
+                : "initial",
+            )
+          }
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover"
         />
@@ -58,7 +66,7 @@ export function UserAvatar({ user, size = 32, className }: UserAvatarProps) {
           {initial}
         </span>
       ) : (
-        <UserIcon size={Math.round(size * 0.55)} />
+        <UserRound size={Math.round(size * 0.55)} />
       )}
     </span>
   );

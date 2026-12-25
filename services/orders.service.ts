@@ -16,9 +16,15 @@ export async function createOrders(
   });
 }
 
-export async function getOrders(status?: string): Promise<OrdersListResponse> {
+export async function getOrders(
+  status?: string,
+  page?: number,
+  pageSize?: number,
+): Promise<OrdersListResponse> {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
+  if (page && page > 0) params.set("page", String(page));
+  if (pageSize && pageSize > 0) params.set("page_size", String(pageSize));
   const query = params.toString();
   return apiRequest<OrdersListResponse>(`/api/orders${query ? `?${query}` : ""}`);
 }

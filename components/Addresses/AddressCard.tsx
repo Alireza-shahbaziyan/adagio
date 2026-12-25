@@ -1,8 +1,9 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n/client";
 import type { Address } from "@/types/address";
-import { Button } from "../ui/button";
 
 export default function AddressCard({
   address,
@@ -15,43 +16,38 @@ export default function AddressCard({
   onSelect: () => void;
   onOpen: () => void;
 }) {
+  const { t } = useI18n();
 
   return (
     <div
-   
-      className={`flex cursor-pointer flex-col gap-3 rounded-[20px] border p-5 transition-colors ${
+      className={`flex flex-col gap-3 rounded-2xl border p-5 transition-colors ${
         selected
-          ? "border-foreground/60 bg-[#111111] ring-1 ring-foreground/30"
-          : "border-white/8 bg-[#111111] hover:border-white/20"
+          ? "border-line bg-card ring-2 ring-action/30"
+          : "border-line-subtle bg-card hover:border-line"
       }`}
     >
-      <div className="flex items-start justify-between gap-3"  onClick={onSelect}>
-        <label
-          className="flex items-center gap-2"
-          onClick={(e) => e.stopPropagation()}
-        >
+      <div className="flex items-start justify-between gap-3" onClick={onSelect}>
+        <label className="flex items-center gap-2" onClick={(event) => event.stopPropagation()}>
           <input
             type="radio"
             name="shipping-address"
             checked={selected}
             onChange={onSelect}
-            className="h-4 w-4 accent-foreground"
+            className="h-4 w-4 accent-[var(--action-bg)]"
           />
-          <span className="text-[15px] font-bold text-foreground">
-            {address.title}
-          </span>
+          <span className="text-[15px] font-bold text-card-foreground">{address.title}</span>
         </label>
-        {address.is_default && <Badge variant="secondary">پیش‌فرض</Badge>}
+        {address.is_default ? <Badge variant="secondary">{t("addressDefault")}</Badge> : null}
       </div>
 
-      <div className="text-sm leading-[1.8] text-muted-foreground"    onClick={onSelect}>
+      <div className="text-sm leading-7 text-ink-secondary" onClick={onSelect}>
         <p>{address.recipient_name}</p>
-        <p style={{ direction: "ltr" }} className="text-left">
-          {address.phone}
-        </p>
+        <p dir="ltr" className="text-start">{address.phone}</p>
         <p className="truncate">{address.address_line}</p>
       </div>
-      <Button onClick={onOpen}>ویرایش</Button>
+      <Button type="button" variant="outline" size="sm" onClick={onOpen} className="w-fit rounded-full">
+        {t("addressEdit")}
+      </Button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 
 import { backend } from "@/utils/getURL";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest) {
   } catch {
     return NextResponse.json(
       {
-        detail: "دریافت CSRF token ناموفق بود",
+        detail: apiFallback(req, "csrf"),
       },
       {
         status: 500,

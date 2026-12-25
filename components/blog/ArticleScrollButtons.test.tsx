@@ -1,7 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import ArticleScrollButtons from "@/components/blog/ArticleScrollButtons";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getMessages } from "@/lib/i18n/messages";
+
+function withI18n(ui: ReactElement) {
+  return (
+    <LocaleProvider locale="fa" messages={getMessages("fa")}>
+      {ui}
+    </LocaleProvider>
+  );
+}
+
+const messages = getMessages("fa");
 
 function setScrollState({
   scrollY = 0,
@@ -56,14 +69,14 @@ afterEach(() => {
 
 describe("ArticleScrollButtons", () => {
   it("hides scroll-to-top at the top and scrolls smoothly to the bottom", async () => {
-    render(<ArticleScrollButtons />);
+    render(withI18n(<ArticleScrollButtons />));
 
     expect(
-      screen.queryByRole("button", { name: "اسکرول به بالای صفحه" }),
+      screen.queryByRole("button", { name: messages.blogScrollTop }),
     ).not.toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "اسکرول به انتهای صفحه" }),
+      screen.getByRole("button", { name: messages.blogScrollBottom }),
     );
 
     await act(async () => {});
@@ -75,13 +88,13 @@ describe("ArticleScrollButtons", () => {
   });
 
   it("shows scroll-to-top after scrolling down and scrolls back smoothly", async () => {
-    render(<ArticleScrollButtons />);
+    render(withI18n(<ArticleScrollButtons />));
 
     setScrollState({ scrollY: 900 });
     await flushScroll();
 
     const upButton = screen.getByRole("button", {
-      name: "اسکرول به بالای صفحه",
+      name: messages.blogScrollTop,
     });
     expect(upButton).toBeInTheDocument();
 
@@ -94,37 +107,37 @@ describe("ArticleScrollButtons", () => {
   });
 
   it("hides scroll-to-bottom when the bottom is already reached", async () => {
-    render(<ArticleScrollButtons />);
+    render(withI18n(<ArticleScrollButtons />));
 
     setScrollState({ scrollY: 2400, innerHeight: 600 });
     await flushScroll();
 
     expect(
-      screen.queryByRole("button", { name: "اسکرول به انتهای صفحه" }),
+      screen.queryByRole("button", { name: messages.blogScrollBottom }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "اسکرول به بالای صفحه" }),
+      screen.getByRole("button", { name: messages.blogScrollTop }),
     ).toBeInTheDocument();
   });
 
   it("renders no buttons for short articles that need no scrolling", async () => {
     setScrollState({ scrollHeight: 500, innerHeight: 900 });
-    render(<ArticleScrollButtons />);
+    render(withI18n(<ArticleScrollButtons />));
 
     expect(
-      screen.queryByRole("button", { name: "اسکرول به بالای صفحه" }),
+      screen.queryByRole("button", { name: messages.blogScrollTop }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "اسکرول به انتهای صفحه" }),
+      screen.queryByRole("button", { name: messages.blogScrollBottom }),
     ).not.toBeInTheDocument();
   });
 
   it("respects reduced-motion preferences", () => {
     matchMediaMock.mockReturnValue({ matches: true });
-    render(<ArticleScrollButtons />);
+    render(withI18n(<ArticleScrollButtons />));
 
     fireEvent.click(
-      screen.getByRole("button", { name: "اسکرول به انتهای صفحه" }),
+      screen.getByRole("button", { name: messages.blogScrollBottom }),
     );
 
     expect(scrollToMock).toHaveBeenCalledWith({

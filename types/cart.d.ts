@@ -1,9 +1,14 @@
 export interface CartItem {
+  id: number;
   sku: string;
+  slug: string;
+  image: string | null;
   quantity: number;
   product_title: string;
-  size: string;
+  available_stock: number;
+  size: string | null;
   price: number;
+  compare_price: string | null;
 }
 
 export interface Cart {

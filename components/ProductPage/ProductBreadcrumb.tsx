@@ -1,45 +1,34 @@
+"use client";
+
 import Link from "next/link";
 
-import type { Category } from "@/types/category";
-import type { Collection } from "@/types/singleProduct";
-import { categoryPath, collectionPath } from "@/lib/seo/site";
+import { useI18n } from "@/lib/i18n/client";
+import type { CategoryMinimal } from "@/types/category";
 
 export default function ProductBreadcrumb({
-  collections,
   category,
   productTitle,
 }: {
-  collections: Collection[];
-  category?: Category | null;
+  category?: CategoryMinimal | null;
   productTitle: string;
 }) {
-  const primaryCollection = collections?.[0];
-  const categoryHref = category?.slug
-    ? categoryPath(category.slug)
-    : primaryCollection?.slug
-      ? collectionPath(primaryCollection.slug)
-      : null;
-  const categoryLabel = category?.title ?? primaryCollection?.title;
+  const { t, href } = useI18n();
 
   return (
-    <div className="mb-10 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground md:mb-14">
-      <Link href="/" className="text-muted-foreground">
-        خانه
-      </Link>
-      <span>/</span>
-      <Link href="/store" className="text-muted-foreground">
-        فروشگاه
-      </Link>
-      {categoryHref && categoryLabel ? (
-        <>
-          <span>/</span>
-          <Link href={categoryHref} className="text-muted-foreground">
-            {categoryLabel}
-          </Link>
-        </>
-      ) : null}
-      <span>/</span>
-      <span className="text-foreground">{productTitle}</span>
-    </div>
+    <nav aria-label={t("breadcrumbLabel")} className="mb-8 md:mb-10">
+      <ol className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+        <li><Link href={href("/")} className="hover:text-link hover:underline">{t("home")}</Link></li>
+        <li aria-hidden="true">/</li>
+        <li><Link href={href("/products")} className="hover:text-link hover:underline">{t("products")}</Link></li>
+        {category?.slug && category.title ? (
+          <>
+            <li aria-hidden="true">/</li>
+            <li><Link href={href(`/categories/${category.slug}`)} className="hover:text-link hover:underline">{category.title}</Link></li>
+          </>
+        ) : null}
+        <li aria-hidden="true">/</li>
+        <li className="text-ink">{productTitle}</li>
+      </ol>
+    </nav>
   );
 }

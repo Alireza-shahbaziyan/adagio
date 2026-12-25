@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 
 import { useCartItemCount } from "@/lib/cart";
 import { useWishlistCount } from "@/lib/wishlist";
-import { useScrollY } from "@/lib/hooks";
 import { useAppState } from "@/lib/app-state";
-import SearchDialog from "@/components/SearchDialog";
+import { useI18n } from "@/lib/i18n/client";
+import { BRAND } from "@/lib/brand";
 import { useMembership } from "@/hooks/useMembership";
 import { useLogout } from "@/hooks/useLogout";
+import SearchDialog from "@/components/SearchDialog";
 import { NavbarDesktopActions } from "./NavbarDesktopActions";
 import { NavbarMobileActions } from "./NavbarMobileActions";
 import { MobileMenu } from "./MobileMenu";
@@ -24,29 +26,26 @@ export default function Navbar({
   productWishlisted?: boolean;
   onToggleProductWishlist?: () => void;
 }) {
-  const { user, isMember, isLoading } = useMembership();
+  const { user, isLoading } = useMembership();
   const { mutate: logout, isPending: logoutPending } = useLogout();
   const { showToast } = useAppState();
+  const { t, href } = useI18n();
   const wishlistCount = useWishlistCount();
   const cartCount = useCartItemCount();
-  const scrollY = useScrollY();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const navSolid = variant !== "home" || scrollY > 40;
-  const position = variant === "home" ? "fixed" : "sticky";
-
   function handleLogout() {
     logout(undefined, {
-      onSuccess: () => showToast("شما با موفقیت خارج شدید"),
-      onError: () => showToast("خروج از حساب کاربری ناموفق بود"),
+      onSuccess: () => showToast(t("toastLogoutSuccess")),
+      onError: () => showToast(t("toastLogoutError")),
     });
   }
 
   const actionProps = {
     user: user ?? null,
-    isMember,
+    isMember: Boolean(user),
     isLoading,
     cartCount,
     productWishlisted,
@@ -58,60 +57,50 @@ export default function Navbar({
 
   return (
     <>
-      <nav
-        style={{
-          position,
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 1000,
-          background: navSolid ? "rgba(9,9,9,0.78)" : "transparent",
-          borderBottom: navSolid
-            ? "1px solid rgba(255,255,255,0.08)"
-            : "1px solid transparent",
-          backdropFilter: navSolid ? "blur(20px)" : "none",
-          transition:
-            "background 0.4s ease, border-color 0.4s ease, backdrop-filter 0.4s ease",
-        }}
-        className="flex h-16 items-center justify-between gap-3 px-4 md:h-20 md:px-10 lg:px-16"
-      >
-        <Link
-          href="/"
-          style={{ direction: "ltr" }}
-          className="shrink-0 rounded-sm font-instrument-serif text-[24px] italic tracking-[0.3px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 md:text-[26px]"
+      <header className="sticky top-0 z-[100] border-b border-line-subtle bg-card/92 text-card-foreground backdrop-blur-md">
+        <nav
+          aria-label={t("menu")}
+          className="page-container flex h-16 items-center justify-between gap-3 md:h-[72px]"
         >
-          Adagio
-        </Link>
+          <Link href={href("/")} className="flex shrink-0 items-center gap-2.5" aria-label={t("brandName")}>
+            <Image
+              src={BRAND.logoPath}
+              alt=""
+              width={42}
+              height={42}
+              priority
+              className="h-10 w-10 rounded-xl object-cover md:h-11 md:w-11"
+            />
+            <span className="font-display text-[22px] font-semibold leading-none tracking-tight md:text-2xl">
+              {t("brandName")}
+            </span>
+          </Link>
 
-        <div className="hidden flex-1 items-center justify-center gap-7 md:flex lg:gap-9">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap text-sm tracking-[0.2px] text-foreground/85 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
+          <div className="hidden flex-1 items-center justify-center gap-7 lg:flex xl:gap-9">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={href(link.href)}
+                className="whitespace-nowrap text-sm font-medium text-ink transition-colors hover:text-link hover:underline hover:underline-offset-4"
+              >
+                {t(link.labelKey)}
+              </Link>
+            ))}
+          </div>
 
-        <NavbarDesktopActions
-          {...actionProps}
-          variant={variant}
-          wishlistCount={wishlistCount}
-        />
+          <NavbarDesktopActions {...actionProps} variant={variant} wishlistCount={wishlistCount} />
+          <NavbarMobileActions
+            {...actionProps}
+            variant={variant}
+            onMenuOpen={() => setMenuOpen(true)}
+          />
+        </nav>
+      </header>
 
-        <NavbarMobileActions
-          {...actionProps}
-          variant={variant}
-          onMenuOpen={() => setMenuOpen(true)}
-        />
-      </nav>
-
-      {variant !== "product" && menuOpen && (
+      {menuOpen && (
         <MobileMenu
           user={user ?? null}
-          isMember={isMember}
+          isMember={Boolean(user)}
           logoutPending={logoutPending}
           onLogout={handleLogout}
           onClose={() => setMenuOpen(false)}

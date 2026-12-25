@@ -1,9 +1,17 @@
-export const NAV_LINKS = [
-  { href: "/store", label: "فروشگاه" },
-  { href: "/blog", label: "بلاگ" },
-  { href: "/store/collections", label: "کالکشن‌ها" },
-  { href: "/store/categories", label: "دستبه\u200cبندی" },
-  { href: "/store/order-guide", label: "راهنمای\u200cخرید" },
-  { href: "/about", label: "درباره" },
-  { href: "/contact-me", label: "تماس" },
-] as const;
+import type { MessageKey } from "@/lib/i18n/messages";
+
+export const NAV_LINKS: ReadonlyArray<{
+  href: string;
+  labelKey: MessageKey;
+}> = [
+  { href: "/products", labelKey: "products" },
+  { href: "/categories", labelKey: "categories" },
+  { href: "/about", labelKey: "about" },
+  { href: "/blog", labelKey: "blog" },
+  { href: "/contact-me", labelKey: "contact" },
+];
+
+export const MOBILE_EXTRA_LINKS: ReadonlyArray<{
+  href: string;
+  labelKey: MessageKey;
+}> = [{ href: "/order-guide", labelKey: "orderGuide" }];

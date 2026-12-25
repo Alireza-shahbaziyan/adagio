@@ -1,6 +1,7 @@
+"use client";
 
+import { useI18n } from "@/lib/i18n/client";
 import type { ProductVariant } from "@/types/products";
-import { useAppState } from "@/lib/app-state";
 import { isVariantInStock } from "@/utils/variant";
 
 export default function ProductSizeSelector({
@@ -12,51 +13,38 @@ export default function ProductSizeSelector({
   selectedSize: ProductVariant["size_name"] | null;
   onSelectSize: (size: ProductVariant["size_name"]) => void;
 }) {
-  const { showToast } = useAppState();
+  const { t } = useI18n();
   if (variants.length === 0) return null;
-  function sizeGuide() {
-    showToast("برای راهنمایی شدن به ادمین اینستاگرام یا تلگرام پیغام بدید. \n برای دیدن سایزبندی اسکرول کتید")
-  }
+
   return (
-    <div className="mb-8">
-      <div className="mb-3.5 flex items-center justify-between">
-        <span className="text-[13px] text-foreground">سایز</span>
-        <button onClick={sizeGuide} className="text-[13px] text-muted-foreground underline cursor-pointer hover:text-white">
-          نیاز به راهنمایی بیشتر دارم 
-        </button>
-      </div>
+    <div className="mb-7">
+      <p className="mb-3 text-sm font-bold text-ink">{t("productVariantLabel")}</p>
       <div className="flex flex-wrap gap-2.5">
         {variants.map((variant) => {
           const active = selectedSize === variant.size_name;
           const disabled = !isVariantInStock(variant);
+          const label = variant.size_name || variant.size?.label || variant.sku;
+
           return (
             <button
               key={variant.id}
               type="button"
               disabled={disabled}
-              aria-label={
-                disabled
-                  ? `${variant.size_name} - ناموجود`
-                  : variant.size_name
-              }
+              aria-label={disabled ? `${label} — ${t("productOutOfStock")}` : label}
               aria-pressed={active}
-              title={disabled ? "این سایز موجود نیست" : undefined}
               onClick={() => {
                 if (disabled) return;
                 onSelectSize(variant.size_name);
               }}
-              style={{
-                direction: "ltr",
-                background: active ? "#F3F3F3" : "transparent",
-                color: active ? "#090909" : disabled ? "#4a4a4a" : "#F3F3F3",
-                borderColor: active ? "#F3F3F3" : "rgba(255,255,255,0.25)",
-                opacity: disabled ? 0.5 : 1,
-                cursor: disabled ? "not-allowed" : "pointer",
-                textDecoration: disabled ? "line-through" : "none",
-              }}
-              className="min-w-12 rounded-full border px-4 py-3 text-sm transition-colors"
+              className={`min-w-12 rounded-full border px-4 py-2.5 text-sm font-medium transition-colors ${
+                active
+                  ? "border-action bg-action text-action-foreground"
+                  : disabled
+                    ? "cursor-not-allowed border-line-subtle bg-background/40 text-ink-secondary line-through opacity-60"
+                    : "border-line bg-card text-ink hover:bg-action-hover hover:text-action-hover-foreground"
+              }`}
             >
-              {variant.size_name}
+              {label}
             </button>
           );
         })}

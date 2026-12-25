@@ -1,4 +1,4 @@
-# ADAGIO SEO revalidation contract
+# Jolfa Coffee SEO revalidation contract
 
 The frontend sitemap is no longer frozen at build time. It has two refresh
 paths:
@@ -11,7 +11,7 @@ paths:
 ## Endpoint
 
 ```http
-POST https://adagiostyle.ir/api/revalidate
+POST https://jolfa-coffee.com/api/revalidate
 Authorization: Bearer <SEO_REVALIDATE_SECRET>
 Content-Type: application/json
 ```
@@ -44,25 +44,25 @@ Examples:
 
 ```bash
 # Product created, updated, deleted, published or unpublished
-curl -X POST https://adagiostyle.ir/api/revalidate \
+curl -X POST https://jolfa-coffee.com/api/revalidate \
   -H "Authorization: Bearer $SEO_REVALIDATE_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"type":"product","slug":"basic-black-tshirt","action":"updated"}'
 
 # Collection updated
-curl -X POST https://adagiostyle.ir/api/revalidate \
+curl -X POST https://jolfa-coffee.com/api/revalidate \
   -H "Authorization: Bearer $SEO_REVALIDATE_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"type":"collection","slug":"basic","action":"updated"}'
 
 # Blog post published
-curl -X POST https://adagiostyle.ir/api/revalidate \
+curl -X POST https://jolfa-coffee.com/api/revalidate \
   -H "Authorization: Bearer $SEO_REVALIDATE_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"type":"post","slug":"dream-pop","action":"published"}'
 
 # Bulk migration / unknown change
-curl -X POST https://adagiostyle.ir/api/revalidate \
+curl -X POST https://jolfa-coffee.com/api/revalidate \
   -H "Authorization: Bearer $SEO_REVALIDATE_SECRET" \
   -H "Content-Type: application/json" \
   -d '{"type":"all"}'
@@ -79,10 +79,9 @@ curl -X POST https://adagiostyle.ir/api/revalidate \
 | Post | `posts`, `post:<slug>` |
 | `all` | all of the above |
 
-Every successful call also runs `revalidatePath("/sitemap.xml")`, plus the
-canonical detail path and the legacy `/store/...` detail path (when a slug is
-provided). The sitemap itself calls the backend with the same entity tags, so a
-single webhook invalidates both catalog data and sitemap data.
+Every successful call also runs `revalidatePath("/sitemap.xml")`, all localized list/home paths (`fa` unprefixed plus `/en`, `/ar`, `/ru`), the localized detail paths for all four locales, the legacy `/store/...` detail path (when a slug is provided), and legacy list aliases. The sitemap itself calls the backend with the same entity tags, so a single webhook invalidates both catalog data and sitemap data. Collection payloads and tags are accepted only for webhook compatibility; Collections are not exposed in the storefront.
+
+The sitemap includes localized public product, category, post and static-page URLs. Collection sitemap data is not fetched or emitted.
 
 ## Backend requirements
 
@@ -125,8 +124,8 @@ normalizes Jalali dates defensively, but the backend should stop emitting them.
 ## Frontend environment
 
 ```bash
-NEXT_PUBLIC_BACKEND_BASE_URL=https://api.adagiostyle.ir
-NEXT_PUBLIC_REFERER=https://adagiostyle.ir
+NEXT_PUBLIC_BACKEND_BASE_URL=https://api.jolfa-coffee.com
+NEXT_PUBLIC_REFERER=https://jolfa-coffee.com
 SEO_REVALIDATE_SECRET=<long-random-server-only-secret>
 ```
 

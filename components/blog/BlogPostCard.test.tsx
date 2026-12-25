@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
+import type { ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 
 import BlogPostCard from "@/components/blog/BlogPostCard";
 import { formatDate } from "@/components/blog/formatDate";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getMessages } from "@/lib/i18n/messages";
 import type { Post } from "@/types/posts";
+
+function withI18n(ui: ReactElement) {
+  return (
+    <LocaleProvider locale="fa" messages={getMessages("fa")}>
+      {ui}
+    </LocaleProvider>
+  );
+}
 
 function makePost(overrides: Partial<Post> = {}): Post {
   return {
@@ -23,7 +34,7 @@ function makePost(overrides: Partial<Post> = {}): Post {
 describe("BlogPostCard", () => {
   it("links to the article and shows title, category and excerpt", () => {
     const post = makePost();
-    render(<BlogPostCard post={post} />);
+    render(withI18n(<BlogPostCard post={post} />));
 
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/blog/legendary-album");
@@ -36,7 +47,7 @@ describe("BlogPostCard", () => {
 
   it("formats the date and view count like the article page", () => {
     const post = makePost();
-    render(<BlogPostCard post={post} />);
+    render(withI18n(<BlogPostCard post={post} />));
 
     expect(
       screen.getByText(formatDate(post.published_at)),
@@ -53,17 +64,17 @@ describe("BlogPostCard", () => {
 
   it("marks featured posts only when the featured flag is set", () => {
     const post = makePost();
-    const { rerender } = render(<BlogPostCard post={post} featured />);
+    const { rerender } = render(withI18n(<BlogPostCard post={post} featured />));
 
     expect(screen.getByText("ویژه")).toBeInTheDocument();
 
-    rerender(<BlogPostCard post={post} />);
+    rerender(withI18n(<BlogPostCard post={post} />));
     expect(screen.queryByText("ویژه")).not.toBeInTheDocument();
   });
 
   it("handles a missing featured image gracefully", () => {
     const post = makePost({ featured_image: "" });
-    render(<BlogPostCard post={post} />);
+    render(withI18n(<BlogPostCard post={post} />));
 
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText(post.title)).toBeInTheDocument();

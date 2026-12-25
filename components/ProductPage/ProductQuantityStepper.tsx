@@ -1,4 +1,8 @@
+"use client";
+
 import type { Dispatch, SetStateAction } from "react";
+
+import { useI18n } from "@/lib/i18n/client";
 
 export default function ProductQuantityStepper({
   qty,
@@ -9,31 +13,30 @@ export default function ProductQuantityStepper({
   maxQty: number;
   setQty: Dispatch<SetStateAction<number>>;
 }) {
+  const { t } = useI18n();
+
   return (
-    <div className="mb-7 flex items-center gap-4">
-      <span className="text-[13px] text-foreground">تعداد</span>
-      <div className="flex items-center overflow-hidden rounded-full border border-white/15">
+    <div className="mb-6 flex items-center gap-4">
+      <span className="text-sm font-bold text-ink">{t("productQuantity")}</span>
+      <div className="flex items-center overflow-hidden rounded-full border border-line bg-card text-ink">
         <button
           type="button"
-          onClick={() => setQty((q) => Math.max(1, q - 1))}
+          onClick={() => setQty((current) => Math.max(1, current - 1))}
           disabled={qty <= 1}
-          aria-label="کاهش تعداد"
-          className="flex h-11 w-11 items-center justify-center bg-transparent text-lg text-foreground transition-opacity disabled:opacity-40"
+          aria-label={t("productDecreaseQty")}
+          className="flex h-11 w-11 items-center justify-center text-lg transition-colors hover:bg-action-hover hover:text-action-hover-foreground disabled:opacity-40"
         >
           −
         </button>
-        <span
-          aria-live="polite"
-          className="w-8 text-center text-[15px] text-foreground"
-        >
+        <span aria-live="polite" className="w-8 text-center text-sm font-bold">
           {qty}
         </span>
         <button
           type="button"
-          onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+          onClick={() => setQty((current) => Math.min(maxQty, current + 1))}
           disabled={qty >= maxQty}
-          aria-label="افزایش تعداد"
-          className="flex h-11 w-11 items-center justify-center bg-transparent text-lg text-foreground transition-opacity disabled:opacity-40"
+          aria-label={t("productIncreaseQty")}
+          className="flex h-11 w-11 items-center justify-center text-lg transition-colors hover:bg-action-hover hover:text-action-hover-foreground disabled:opacity-40"
         >
           +
         </button>

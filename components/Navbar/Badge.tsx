@@ -1,8 +1,11 @@
 export function Badge({ count }: { count: number }) {
-  if (!count) return null;
+  if (!count || count <= 0) return null;
   return (
-    <span className="absolute -top-0.5 -left-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[9px] font-semibold text-primary-foreground">
-      {count}
+    <span
+      aria-hidden="true"
+      className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold leading-none text-action-foreground"
+    >
+      {count > 99 ? "99+" : count}
     </span>
   );
 }

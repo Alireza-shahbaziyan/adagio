@@ -1,22 +1,19 @@
+"use client";
+
 import Link from "next/link";
 
+import { useI18n } from "@/lib/i18n/client";
+
 export default function WishlistLoginPrompt() {
+  const { t, href } = useI18n();
+  const loginHref = href(`/login?next=${encodeURIComponent(href("/wishlist"))}`);
+
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:px-16 md:pt-40">
-      <div className="rounded-[20px] border border-white/8 bg-[#111111] px-8 py-20 text-center">
-        <p className="mb-3 text-lg font-bold text-foreground">
-          برای دیدن علاقه‌مندی‌ها وارد شو
-        </p>
-        <p className="mb-8 text-sm text-muted-foreground">
-          برای ذخیره و مشاهده محصولات مورد علاقه‌ات ابتدا وارد حساب کاربری‌ات
-          شو.
-        </p>
-        <Link
-          href="/login"
-          className="inline-block rounded-full border border-white/25 px-7 py-3 text-sm text-foreground transition-colors hover:border-white/60 hover:bg-white/8"
-        >
-          ورود به حساب کاربری
-        </Link>
+    <div className="page-container max-w-3xl pb-20 pt-10 md:pt-14">
+      <div className="rounded-2xl border border-line-subtle bg-card px-6 py-16 text-center text-card-foreground">
+        <p className="text-lg font-bold">{t("wishlistLoginTitle")}</p>
+        <p className="mx-auto mt-2 mb-7 max-w-md text-sm leading-7 text-ink-secondary">{t("wishlistLoginDesc")}</p>
+        <Link href={loginHref} className="btn-primary">{t("wishlistLoginCta")}</Link>
       </div>
     </div>
   );

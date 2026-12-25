@@ -1,21 +1,20 @@
 "use client";
 
 import Link from "next/link";
+
 import { useMe } from "@/hooks/useMe";
 import { useWishlist } from "@/lib/wishlist";
+import { useI18n } from "@/lib/i18n/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import WishlistLoginPrompt from "@/components/Wishlist/WishlistLoginPrompt";
 import WishlistGrid from "@/components/Wishlist/WishlistGrid";
 
 function WishlistSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:px-16 md:pt-40">
+    <div className="page-container max-w-3xl pb-20 pt-10 md:pt-14">
       <div className="flex flex-col gap-4">
-        {[0, 1, 2].map((i) => (
-          <Skeleton
-            key={i}
-            className="h-24 w-full rounded-[20px] bg-[#181818]"
-          />
+        {[0, 1, 2].map((item) => (
+          <Skeleton key={item} className="h-24 w-full rounded-2xl bg-card" />
         ))}
       </div>
     </div>
@@ -24,48 +23,53 @@ function WishlistSkeleton() {
 
 export default function WishlistView() {
   const { data: me, isLoading: meLoading } = useMe();
+  const { t, href } = useI18n();
 
   if (meLoading) return <WishlistSkeleton />;
   if (!me) return <WishlistLoginPrompt />;
 
-  return <AuthedWishlist />;
+  return <AuthedWishlist title={t("wishlistTitle")} emptyTitle={t("wishlistEmptyTitle")} emptyDesc={t("wishlistEmptyDesc")} goShop={t("wishlistGoShop")} shopHref={href("/products")} />;
 }
 
-function AuthedWishlist() {
+function AuthedWishlist({
+  title,
+  emptyTitle,
+  emptyDesc,
+  goShop,
+  shopHref,
+}: {
+  title: string;
+  emptyTitle: string;
+  emptyDesc: string;
+  goShop: string;
+  shopHref: string;
+}) {
   const { data, isLoading, isError } = useWishlist();
 
   if (isLoading) return <WishlistSkeleton />;
-  // An expired/invalid session surfaces here as a fetch error — treat it the
-  // same as "not logged in" instead of showing a generic error+retry block.
   if (isError) return <WishlistLoginPrompt />;
 
   const items = data ?? [];
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:px-16 md:pt-40">
-        <div className="rounded-[20px] border border-white/8 bg-[#111111] px-8 py-20 text-center">
-          <p className="mb-3 text-lg font-bold text-foreground">
-            علاقه‌مندی‌هایت خالی است
-          </p>
-          <p className="mb-8 text-sm text-muted-foreground">
-            محصولی اضافه نشده — از فروشگاه شروع کن.
-          </p>
-          <Link
-            href="/store"
-            className="inline-block rounded-full border border-white/25 px-7 py-3 text-sm text-foreground transition-colors hover:border-white/60 hover:bg-white/8"
-          >
-            رفتن به فروشگاه
-          </Link>
+      <div className="page-container max-w-3xl pb-20 pt-10 md:pt-14">
+        <h1 className="mb-8 font-display text-4xl font-semibold leading-tight tracking-tight text-ink md:text-5xl">
+          {title}
+        </h1>
+        <div className="rounded-2xl border border-line-subtle bg-card px-6 py-16 text-center text-card-foreground">
+          <p className="text-lg font-bold">{emptyTitle}</p>
+          <p className="mt-2 mb-7 text-sm text-ink-secondary">{emptyDesc}</p>
+          <Link href={shopHref} className="btn-primary">{goShop}</Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:px-16 md:pt-40">
-      <h1 className="mb-8 text-[28px] font-black leading-[1.15] text-foreground md:text-[44px]">
-        علاقه‌مندی‌ها
+    <div className="page-container max-w-3xl pb-20 pt-10 md:pt-14">
+      <h1 className="mb-8 font-display text-4xl font-semibold leading-tight tracking-tight text-ink md:text-5xl">
+        {title}
       </h1>
       <WishlistGrid items={items} />
     </div>
