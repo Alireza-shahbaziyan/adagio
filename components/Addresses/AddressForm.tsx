@@ -1,32 +1,19 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-
 import { useAppState } from "@/lib/app-state";
 import { IRAN_PHONE_PATTERN } from "@/lib/auth";
 import { useCreateAddress, useUpdateAddress } from "@/lib/addresses";
 import { useCities, useProvinces } from "@/lib/locations";
-
+import { useI18n } from "@/lib/i18n/client";
 import type { Address, AddressPayload } from "@/types/address";
-
 import Select from "./Select";
-
-interface AddressFormProps {
-  address?: Address;
-  onSuccess: (address: Address) => void;
-}
 
 const EMPTY_ADDRESS: AddressPayload = {
   title: "",
@@ -42,17 +29,17 @@ const EMPTY_ADDRESS: AddressPayload = {
 export default function AddressForm({
   address,
   onSuccess,
-}: AddressFormProps) {
+}: {
+  address?: Address;
+  onSuccess: (address: Address) => void;
+}) {
+  const { t } = useI18n();
   const { showToast } = useAppState();
-
   const createAddress = useCreateAddress();
   const updateAddress = useUpdateAddress();
-
   const { data: provinces } = useProvinces();
-
   const isEdit = Boolean(address);
-  const isPending =
-    createAddress.isPending || updateAddress.isPending;
+  const isPending = createAddress.isPending || updateAddress.isPending;
 
   const {
     register,
@@ -65,17 +52,7 @@ export default function AddressForm({
   });
 
   const provinceId = watch("province");
-
-  const {
-    data: cities,
-    isLoading: citiesLoading,
-  } = useCities(provinceId || null);
-
-  /**
-   * Keeps the original province so changing the province after
-   * initialization resets the city, while edit mode keeps its
-   * existing city during the initial render.
-   */
+  const { data: cities, isLoading: citiesLoading } = useCities(provinceId || null);
   const initialProvinceId = useRef(address?.province ?? 0);
 
   useEffect(() => {
@@ -83,163 +60,99 @@ export default function AddressForm({
       setValue("city", 0);
       return;
     }
-
-    if (provinceId === initialProvinceId.current) {
-      return;
-    }
-
+    if (provinceId === initialProvinceId.current) return;
     setValue("city", 0);
   }, [provinceId, setValue]);
 
   const onSubmit = handleSubmit((data) => {
     if (isEdit && address) {
       updateAddress.mutate(
-        {
-          id: address.id,
-          payload: data,
-        },
+        { id: address.id, payload: data },
         {
           onSuccess: (savedAddress) => {
-            showToast("آدرس ذخیره شد");
+            showToast(t("addressSavedToast"));
             onSuccess(savedAddress);
           },
-          onError: (error) => {
-            showToast(error.message);
-          },
+          onError: (error) => showToast(error.message),
         },
       );
-
       return;
     }
 
     createAddress.mutate(data, {
       onSuccess: (savedAddress) => {
-        showToast("آدرس اضافه شد");
+        showToast(t("addressAddedToast"));
         onSuccess(savedAddress);
       },
-      onError: (error) => {
-        showToast(error.message);
-      },
+      onError: (error) => showToast(error.message),
     });
   });
 
   return (
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 pt-5">
+        <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
           <Field data-invalid={Boolean(errors.title)}>
-            <FieldLabel htmlFor="address-title">
-              عنوان آدرس
-            </FieldLabel>
-
+            <FieldLabel htmlFor="address-title">{t("addressFormTitle")}</FieldLabel>
             <Input
               id="address-title"
               autoComplete="off"
-              placeholder="خانه، محل کار…"
+              placeholder={t("addressFormTitlePlaceholder")}
               aria-invalid={Boolean(errors.title)}
-              {...register("title", {
-                required: true,
-              })}
+              {...register("title", { required: true })}
             />
-
-            {errors.title && (
-              <FieldError>
-                عنوان را وارد کن.
-              </FieldError>
-            )}
+            {errors.title && <FieldError>{t("addressFormErrTitle")}</FieldError>}
           </Field>
 
           <Field data-invalid={Boolean(errors.recipient_name)}>
-            <FieldLabel htmlFor="address-recipient">
-              نام تحویل‌گیرنده
-            </FieldLabel>
-
+            <FieldLabel htmlFor="address-recipient">{t("addressFormRecipient")}</FieldLabel>
             <Input
               id="address-recipient"
               autoComplete="name"
               aria-invalid={Boolean(errors.recipient_name)}
-              {...register("recipient_name", {
-                required: true,
-              })}
+              {...register("recipient_name", { required: true })}
             />
-
-            {errors.recipient_name && (
-              <FieldError>
-                نام تحویل‌گیرنده را وارد کن.
-              </FieldError>
-            )}
+            {errors.recipient_name && <FieldError>{t("addressFormErrRecipient")}</FieldError>}
           </Field>
         </div>
 
         <Field data-invalid={Boolean(errors.phone)}>
-          <FieldLabel htmlFor="address-phone">
-            شماره موبایل
-          </FieldLabel>
-
+          <FieldLabel htmlFor="address-phone">{t("addressFormPhone")}</FieldLabel>
           <Input
             id="address-phone"
             dir="ltr"
             inputMode="numeric"
             autoComplete="tel"
-            placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+            placeholder={t("addressFormPhonePlaceholder")}
             aria-invalid={Boolean(errors.phone)}
-            className="font-yekanBakhFontForFarsiChar tracking-[0.5px]"
-            {...register("phone", {
-              required: true,
-              pattern: IRAN_PHONE_PATTERN,
-            })}
+            className="text-start tracking-wide"
+            {...register("phone", { required: true, pattern: IRAN_PHONE_PATTERN })}
           />
-
-          {errors.phone && (
-            <FieldError>
-              شماره موبایل را درست وارد کن، مثلاً ۰۹۱۲۳۴۵۶۷۸۹.
-            </FieldError>
-          )}
+          {errors.phone && <FieldError>{t("addressFormErrPhone")}</FieldError>}
         </Field>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field data-invalid={Boolean(errors.province)}>
-            <FieldLabel htmlFor="address-province">
-              استان
-            </FieldLabel>
-
+            <FieldLabel htmlFor="address-province">{t("addressFormProvince")}</FieldLabel>
             <Select
               id="address-province"
               aria-invalid={Boolean(errors.province)}
               {...register("province", {
                 required: true,
                 valueAsNumber: true,
-                validate: (value) =>
-                  value > 0 || "استان را انتخاب کن.",
+                validate: (value) => value > 0,
               })}
             >
-              <option className="pb-2 pt-1 px-0.5" value={0} disabled>
-                انتخاب کن
-              </option>
-
+              <option value={0} disabled>{t("addressFormSelect")}</option>
               {provinces?.map((province) => (
-                <option
-                    className="py-1 p-0.5 text-xs md:text-sm"
-                  key={province.id}
-                  value={province.id}
-                >
-                  {province.name}
-                </option>
+                <option key={province.id} value={province.id}>{province.name}</option>
               ))}
             </Select>
-
-            {errors.province && (
-              <FieldError>
-                {errors.province.message ?? "استان را انتخاب کن."}
-              </FieldError>
-            )}
+            {errors.province && <FieldError>{t("addressFormErrProvince")}</FieldError>}
           </Field>
 
           <Field data-invalid={Boolean(errors.city)}>
-            <FieldLabel htmlFor="address-city">
-              شهر
-            </FieldLabel>
-
+            <FieldLabel htmlFor="address-city">{t("addressFormCity")}</FieldLabel>
             <Select
               id="address-city"
               disabled={!provinceId || citiesLoading}
@@ -247,111 +160,53 @@ export default function AddressForm({
               {...register("city", {
                 required: true,
                 valueAsNumber: true,
-                validate: (value) =>
-                  value > 0 || "شهر را انتخاب کن.",
+                validate: (value) => value > 0,
               })}
             >
               <option value={0} disabled>
                 {!provinceId
-                  ? "ابتدا استان"
+                  ? t("addressFormSelectProvince")
                   : citiesLoading
-                    ? "در حال دریافت شهرها…"
-                    : "انتخاب کن"}
+                    ? t("addressFormCitiesLoading")
+                    : t("addressFormSelect")}
               </option>
-
               {cities?.map((city) => (
-                <option
-                  key={city.id}
-                  value={city.id}
-                >
-                  {city.name}
-                </option>
+                <option key={city.id} value={city.id}>{city.name}</option>
               ))}
             </Select>
-
-            {errors.city && (
-              <FieldError>
-                {errors.city.message ?? "شهر را انتخاب کن."}
-              </FieldError>
-            )}
+            {errors.city && <FieldError>{t("addressFormErrCity")}</FieldError>}
           </Field>
         </div>
 
         <Field data-invalid={Boolean(errors.postal_code)}>
-          <FieldLabel htmlFor="address-postal">
-            کد پستی
-          </FieldLabel>
-
+          <FieldLabel htmlFor="address-postal">{t("addressFormPostalCode")}</FieldLabel>
           <Input
             id="address-postal"
             dir="ltr"
             inputMode="numeric"
             autoComplete="postal-code"
             aria-invalid={Boolean(errors.postal_code)}
-            className="font-yekanBakhFontForFarsiChar tracking-[0.5px]"
-            {...register("postal_code", {
-              required: true,
-              pattern: {
-                value: /^\d{10}$/,
-                message: "کد پستی باید ۱۰ رقم باشد.",
-              },
-            })}
+            className="text-start tracking-wide"
+            {...register("postal_code", { required: true, pattern: /^\d{10}$/ })}
           />
-
-          {errors.postal_code && (
-            <FieldError>
-              {errors.postal_code.message ??
-                "کد پستی باید ۱۰ رقم باشد."}
-            </FieldError>
-          )}
+          {errors.postal_code && <FieldError>{t("addressFormErrPostal")}</FieldError>}
         </Field>
 
         <Field data-invalid={Boolean(errors.address_line)}>
-          <FieldLabel htmlFor="address-line">
-            آدرس کامل
-          </FieldLabel>
-
+          <FieldLabel htmlFor="address-line">{t("addressFormAddressLine")}</FieldLabel>
           <Textarea
             id="address-line"
             autoComplete="street-address"
             aria-invalid={Boolean(errors.address_line)}
-            {...register("address_line", {
-              required: true,
-            })}
+            {...register("address_line", { required: true })}
           />
-
-          {errors.address_line && (
-            <FieldError>
-              آدرس کامل را وارد کن.
-            </FieldError>
-          )}
+          {errors.address_line && <FieldError>{t("addressFormErrAddress")}</FieldError>}
         </Field>
-{/* 
-        <label
-          htmlFor="address-default"
-          className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-input px-3 py-2.5 has-checked:border-ring has-checked:bg-ring/5"
-        >
-          <input
-            id="address-default"
-            type="checkbox"
-            className="h-4 w-4 accent-foreground"
-            {...register("is_default")}
-          />
-
-          <span className="text-sm">
-            به‌عنوان آدرس پیش‌فرض ذخیره شود
-          </span>
-        </label> */}
       </FieldGroup>
 
-      <Button
-        type="submit"
-        disabled={isPending}
-        className="mt-6 w-full rounded-full py-5"
-      >
-        {isPending ? "در حال ذخیره…" : "ذخیره آدرس"}
+      <Button type="submit" disabled={isPending} className="mt-6 w-full rounded-full py-5">
+        {isPending ? t("addressFormSaving") : t("addressFormSave")}
       </Button>
     </form>
   );
 }
-

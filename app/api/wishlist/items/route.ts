@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
+import { withBackendLang } from "@/lib/backend-lang";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 
@@ -14,7 +16,7 @@ export async function POST(req: NextRequest) {
 
     if (!proxy.ok) return proxy.response;
 
-    const res = await fetch(`${backend}/api/wishlist/items/`, {
+    const res = await fetch(`${backend}${withBackendLang(req, "/api/wishlist/items/")}`, {
       method: "POST",
       headers: proxy.headers,
       body,
@@ -25,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "افزودن به علاقه‌مندی‌ها ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -36,7 +38,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error adding wishlist item" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

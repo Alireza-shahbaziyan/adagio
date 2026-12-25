@@ -6,7 +6,7 @@ import type { Bootstrap } from "@/types/bootstrap";
 
 async function getBootstrap(): Promise<Bootstrap> {
   const res = await fetch("/api/auth/bootstrap", { credentials: "include" });
-  if (!res.ok) throw new Error("درخواست اطلاعات اولیه ناموفق بود");
+  if (!res.ok) throw new Error("Failed to fetch bootstrap");
   return res.json();
 }
 

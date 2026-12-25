@@ -1,8 +1,13 @@
-import { BagIcon, HeartIcon, MenuIcon, SearchIcon } from "@/components/icons";
+"use client";
+
+import { Heart, Menu, Search, ShoppingBag } from "lucide-react";
+
+import { useI18n } from "@/lib/i18n/client";
+import ThemeToggle from "@/components/ThemeToggle";
+import type { User } from "@/types/auth";
 import { Badge } from "./Badge";
 import { NavActionButton, NavActionLink } from "./NavAction";
 import { ProfileMenu } from "./ProfileMenu";
-import type { User } from "@/types/auth";
 
 interface NavbarMobileActionsProps {
   variant: "home" | "product" | "default";
@@ -22,7 +27,6 @@ export function NavbarMobileActions({
   variant,
   cartCount,
   user,
-  isMember,
   isLoading,
   productWishlisted,
   onToggleProductWishlist,
@@ -31,55 +35,48 @@ export function NavbarMobileActions({
   onLogout,
   logoutPending,
 }: NavbarMobileActionsProps) {
+  const { t, href } = useI18n();
+
   if (variant === "product") {
     return (
-      <div className="flex items-center gap-0.5 md:hidden">
+      <div className="flex items-center gap-0.5 lg:hidden">
         <NavActionButton
-          label={
-            productWishlisted
-              ? "حذف از علاقه‌مندی‌ها"
-              : "افزودن به علاقه‌مندی‌ها"
-          }
+          label={productWishlisted ? t("productWishlistRemoveAria") : t("productWishlistAddAria")}
           aria-pressed={productWishlisted}
           onClick={onToggleProductWishlist}
         >
-          <HeartIcon filled={productWishlisted} />
+          <Heart size={19} aria-hidden="true" fill={productWishlisted ? "currentColor" : "none"} />
         </NavActionButton>
-        <NavActionLink href="/store/cart" label="سبد خرید">
-          <BagIcon />
+        <NavActionLink href={href("/cart")} label={t("cart")}>
+          <ShoppingBag size={19} aria-hidden="true" />
           <Badge count={cartCount} />
         </NavActionLink>
-        {(isMember || isLoading) && (
-          <ProfileMenu
-            user={user}
-            isLoading={isLoading}
-            onLogout={onLogout}
-            logoutPending={logoutPending}
-            compact
-          />
-        )}
+        <ProfileMenu
+          user={user}
+          isLoading={isLoading}
+          onLogout={onLogout}
+          logoutPending={logoutPending}
+          compact
+        />
+        <NavActionButton label={t("openMenu")} onClick={onMenuOpen}>
+          <Menu size={21} aria-hidden="true" />
+        </NavActionButton>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-0.5 md:hidden">
-      <NavActionButton label="جستجو" onClick={onSearchOpen}>
-        <SearchIcon />
+    <div className="flex items-center gap-0.5 lg:hidden">
+      <NavActionButton label={t("search")} onClick={onSearchOpen}>
+        <Search size={19} aria-hidden="true" />
       </NavActionButton>
-      <NavActionLink href="/store/cart" label="سبد خرید">
-        <BagIcon />
+      <ThemeToggle className="h-10 w-10 border-transparent bg-transparent" />
+      <NavActionLink href={href("/cart")} label={t("cart")}>
+        <ShoppingBag size={19} aria-hidden="true" />
         <Badge count={cartCount} />
       </NavActionLink>
-      <ProfileMenu
-        user={user}
-        isLoading={isLoading}
-        onLogout={onLogout}
-        logoutPending={logoutPending}
-        compact
-      />
-      <NavActionButton label="باز کردن منو" onClick={onMenuOpen}>
-        <MenuIcon />
+      <NavActionButton label={t("openMenu")} onClick={onMenuOpen}>
+        <Menu size={21} aria-hidden="true" />
       </NavActionButton>
     </div>
   );

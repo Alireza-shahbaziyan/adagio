@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "@/lib/cart";
-import { formatPrice } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/client";
+import { formatBackendAmount } from "@/lib/price";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,18 +19,16 @@ import {
 } from "@/components/ui/dialog";
 import { useMembership } from "@/hooks/useMembership";
 import { useAddresses } from "@/lib/addresses";
-
 import AddressSection from "@/components/Addresses/AddressSection";
 import AddressModal from "@/components/Addresses/AddressModal";
 import type { Address } from "@/types/address";
 import CreateOrderModal from "./Orders/CreateOrderModal";
 
-const CART_LOGIN_HREF = `/login?next=${encodeURIComponent("/store/cart")}`;
-
 type AddressNotice = "select" | "error";
 
 export default function CartView() {
   const router = useRouter();
+  const { locale, t, href, direction } = useI18n();
   const { data: cart, isLoading, isError, refetch } = useCart();
   const { isMember, isLoading: memberLoading } = useMembership();
   const {
@@ -42,29 +42,24 @@ export default function CartView() {
   const removeItem = useRemoveCartItem();
 
   const [ordersOpen, setOrdersOpen] = useState(false);
-  const [addressNotice, setAddressNotice] = useState<AddressNotice | null>(
-    null,
-  );
-  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
-    null,
-  );
+  const [addressNotice, setAddressNotice] = useState<AddressNotice | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [addressModal, setAddressModal] = useState<{
     mode: "create" | "view" | "edit";
     address?: Address;
   } | null>(null);
 
+  const loginHref = href(`/login?next=${encodeURIComponent(href("/cart"))}`);
   const addressesPending = memberLoading || (isMember && addressesLoading);
 
   function handleContinuePurchase() {
     if (memberLoading) return;
 
     if (!isMember) {
-      router.push(CART_LOGIN_HREF);
+      router.push(loginHref);
       return;
     }
 
-    // Wait for the address query instead of guessing; an error is distinct
-    // from an empty list and must never open the "create address" flow.
     if (addressesLoading) return;
 
     if (addressesError) {
@@ -73,27 +68,22 @@ export default function CartView() {
     }
 
     const addressList = addresses ?? [];
-
     if (addressList.length === 0) {
       setAddressModal({ mode: "create" });
       return;
     }
 
     const hasSelectedAddress =
-      selectedAddressId !== null &&
-      addressList.some((address) => address.id === selectedAddressId);
-
+      selectedAddressId !== null && addressList.some((address) => address.id === selectedAddressId);
     if (!hasSelectedAddress) {
       setAddressNotice("select");
       return;
     }
-
     setOrdersOpen(true);
   }
 
   function focusAddressSection() {
     setAddressNotice(null);
-
     requestAnimationFrame(() => {
       const section = document.getElementById("shipping-address");
       section?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -108,7 +98,7 @@ export default function CartView() {
   }
 
   function handleOrderSuccess(orderToken: string) {
-    router.push(`/store/orders/${orderToken}`);
+    router.push(href(`/orders/${orderToken}`));
   }
 
   function handleQtyChange(sku: string, nextQty: number) {
@@ -118,15 +108,13 @@ export default function CartView() {
     }
     updateItem.mutate({ sku, quantity: nextQty });
   }
+
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 md:px-16 md:pt-40">
+      <div className="page-container max-w-4xl pb-20 pt-8">
         <div className="flex flex-col gap-4">
-          {[0, 1, 2].map((i) => (
-            <Skeleton
-              key={i}
-              className="h-24 w-full rounded-[20px] bg-[#181818]"
-            />
+          {[0, 1, 2].map((item) => (
+            <Skeleton key={item} className="h-24 w-full rounded-2xl bg-card" />
           ))}
         </div>
       </div>
@@ -135,160 +123,124 @@ export default function CartView() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-3xl px-5 pb-20 pt-28 text-center md:px-16 md:pt-40">
-        <h1 className="mb-3 text-2xl font-bold text-foreground">
-          خطا در بارگذاری سبد خرید
-        </h1>
-        <p className="mb-3 text-lg font-bold text-foreground">
-          سبد خرید بارگذاری نشد
-        </p>
-        <p className="mb-8 text-sm text-muted-foreground">
-          مشکلی در ارتباط با سرور پیش آمد. لطفاً دوباره تلاش کن.
-        </p>
-        <Button onClick={() => refetch()}>تلاش دوباره</Button>
+      <div className="page-container max-w-3xl pb-20 pt-10 text-center">
+        <div className="rounded-2xl border border-line-subtle bg-card px-6 py-14 text-card-foreground">
+          <h2 className="text-xl font-bold">{t("cartLoadErrorTitle")}</h2>
+          <p className="mt-2 mb-7 text-sm leading-7 text-ink-secondary">{t("cartLoadErrorDesc")}</p>
+          <Button onClick={() => refetch()}>{t("retry")}</Button>
+        </div>
       </div>
     );
   }
 
   const items = cart?.items ?? [];
-
   if (items.length === 0) {
     return (
-      <>
-   
-        <div className="mx-auto max-w-3xl px-5 pb-20 pt-20 md:px-16 md:pt-12">
-          <div className="rounded-[20px] border border-white/8 bg-[#111111] px-8 py-20 text-center">
-            <p className="mb-3 text-lg font-bold text-yellow-400">
-              سبد خریدت خالی است
-            </p>
-            <p className="mb-8 text-sm text-muted-foreground">
-              محصولی اضافه نشده — از فروشگاه شروع کن.
-            </p>
-            <Link
-              href="/store"
-              className="inline-block rounded-full text-green-400 border border-white/25 px-7 py-3 text-sm transition-colors hover:border-white/60 hover:bg-white/8"
-            >
-              رفتن به فروشگاه
-            </Link>
-          </div>
+      <div className="page-container max-w-3xl pb-20 pt-8">
+        <div className="rounded-2xl border border-line-subtle bg-card px-6 py-16 text-center text-card-foreground">
+          <p className="text-lg font-bold">{t("cartEmptyTitle")}</p>
+          <p className="mt-2 mb-7 text-sm leading-7 text-ink-secondary">{t("cartEmptyDesc")}</p>
+          <Link href={href("/products")} className="btn-primary">{t("cartGoShop")}</Link>
         </div>
-      </>
+      </div>
     );
   }
 
   const mutating = updateItem.isPending || removeItem.isPending;
+  const total = formatBackendAmount(cart?.total_price, locale);
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-20 pt-6 md:px-16 md:pt-20">
-{/* 
-
-      <div className="mb-6 flex items-center gap-3">
-        <Link
-          href="/store/orders"
-          className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-1.5 text-xs text-muted-foreground transition-colors hover:border-white/30 hover:text-foreground"
-        >
-          سفارش‌های من
-        </Link>
-      </div> */}
-
-      <h2 className="mb-4 text-lg font-bold text-foreground">آدرس ارسال</h2>
+    <div className="page-container max-w-4xl pb-20 pt-4 md:pt-8">
+      <h2 className="mb-4 text-lg font-bold text-ink">{t("cartShippingAddressTitle")}</h2>
       <AddressSection
         id="shipping-address"
-        loginHref={CART_LOGIN_HREF}
+        loginHref={loginHref}
         selectedId={selectedAddressId}
         onSelectAddress={setSelectedAddressId}
         onCardClick={(address) => setAddressModal({ mode: "view", address })}
         onAddClick={() => setAddressModal({ mode: "create" })}
       />
-      <h2 className="mb-4 text-lg font-bold text-foreground">
-        محصولات سبد خرید
-      </h2>
+
+      <h2 className="mb-4 text-lg font-bold text-ink">{t("cartItemsTitle")}</h2>
       <div className="flex flex-col gap-4">
-        {items.map((item) => (
-          <div
-            key={item.sku}
-            className="flex flex-wrap items-center gap-4 rounded-[20px] border border-white/8 bg-[#111111] p-5"
-          >
-            <div className="min-w-35 flex-1">
-              <p className="mb-1 text-[15px] text-foreground">
-                {item.product_title}
-              </p>
-              <p className="text-sm text-muted-foreground">سایز: {item.size}</p>
-            </div>
-
-            <div className="flex items-center overflow-hidden rounded-full border border-white/15">
-              <button
-                type="button"
-                disabled={mutating}
-                onClick={() => handleQtyChange(item.sku, item.quantity - 1)}
-                className="flex h-9 w-9 items-center justify-center bg-transparent text-lg text-foreground disabled:opacity-40"
-              >
-                −
-              </button>
-              <span className="w-7 text-center text-sm text-foreground">
-                {item.quantity}
-              </span>
-              <button
-                type="button"
-                disabled={mutating}
-                onClick={() => handleQtyChange(item.sku, item.quantity + 1)}
-                className="flex h-9 w-9 items-center justify-center bg-transparent text-lg text-foreground disabled:opacity-40"
-              >
-                +
-              </button>
-            </div>
-
+        {items.map((item) => {
+          const unitPrice = formatBackendAmount(item.price, locale);
+          return (
             <div
-              className="w-24 text-left text-sm text-foreground"
+              key={item.sku}
+              className="flex flex-wrap items-center gap-4 rounded-2xl border border-line-subtle bg-card p-4 text-card-foreground md:p-5"
             >
-              {formatPrice(item.price * item.quantity)}
+              <div className="min-w-40 flex-1">
+                <Link href={href(`/products/${item.slug}`)} className="mb-1 block text-[15px] font-bold text-card-foreground hover:text-link hover:underline">
+                  {item.product_title}
+                </Link>
+                {item.size ? (
+                  <p className="text-xs text-ink-secondary">{t("cartOptionLabel", { value: item.size })}</p>
+                ) : null}
+                <p className="mt-1 text-xs text-ink-secondary">
+                  {t("cartUnitPrice")}: {unitPrice ?? t("priceUnavailable")}
+                </p>
+              </div>
+
+              <div className="flex items-center overflow-hidden rounded-full border border-line bg-background text-ink">
+                <button
+                  type="button"
+                  disabled={mutating}
+                  onClick={() => handleQtyChange(item.sku, item.quantity - 1)}
+                  aria-label={t("cartQuantityDecrease")}
+                  className="flex h-10 w-10 items-center justify-center text-lg disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center text-sm font-bold">{item.quantity}</span>
+                <button
+                  type="button"
+                  disabled={mutating}
+                  onClick={() => handleQtyChange(item.sku, item.quantity + 1)}
+                  aria-label={t("cartQuantityIncrease")}
+                  className="flex h-10 w-10 items-center justify-center text-lg disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                disabled={mutating}
+                aria-label={t("cartRemoveItem")}
+                onClick={() => removeItem.mutate(item.sku)}
+              >
+                <Trash2 size={17} aria-hidden="true" />
+              </Button>
             </div>
-
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={mutating}
-              aria-label="حذف از سبد خرید"
-              onClick={() => removeItem.mutate(item.sku)}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="mt-8 flex items-center justify-between border-t border-white/8 pt-6">
-        <span className="text-[15px] text-foreground">مجموع</span>
-        <span
-          className="text-xl font-bold text-foreground"
-        >
-          {formatPrice(cart?.total_price ?? 0)}
-        </span>
+      <div className="mt-8 flex items-center justify-between border-t border-line pt-6">
+        <span className="text-base font-bold text-ink">{t("cartTotal")}</span>
+        <span className="text-xl font-bold text-ink">{total ?? t("priceUnavailable")}</span>
       </div>
+
+      <p className="mt-4 text-xs leading-6 text-ink-secondary">{t("domesticNotice")}</p>
 
       <Button
         onClick={handleContinuePurchase}
         disabled={addressesPending}
         className="mt-6 w-full rounded-full py-6 text-[15px] font-bold"
       >
-        ادامه فرآیند خرید
+        {t("cartContinue")}
       </Button>
 
-      <Dialog
-        open={addressNotice !== null}
-        onOpenChange={(open) => !open && setAddressNotice(null)}
-      >
-        <DialogContent dir="rtl" className="sm:max-w-md">
-          <DialogHeader className="text-right">
+      <Dialog open={addressNotice !== null} onOpenChange={(open) => !open && setAddressNotice(null)}>
+        <DialogContent dir={direction} closeLabel={t("close")} className="sm:max-w-md">
+          <DialogHeader className="space-y-2 text-start">
             <DialogTitle className="text-lg font-bold">
-              {addressNotice === "error"
-                ? "دریافت آدرس‌ها ناموفق بود"
-                : "آدرس ارسال را انتخاب کن"}
+              {addressNotice === "error" ? t("cartAddressesErrorTitle") : t("cartSelectAddressTitle")}
             </DialogTitle>
-            <DialogDescription className="text-sm leading-6">
-              {addressNotice === "error"
-                ? "ارتباط با سرور برای دریافت آدرس‌ها برقرار نشد. برای ادامه، دوباره تلاش کن. این خطا به معنی نداشتن آدرس نیست."
-                : "برای ادامه فرآیند خرید، یکی از آدرس‌های ذخیره‌شده را انتخاب کن."}
+            <DialogDescription className="text-sm leading-7">
+              {addressNotice === "error" ? t("cartAddressesErrorDesc") : t("cartSelectAddressDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -302,24 +254,15 @@ export default function CartView() {
                 }}
                 className="h-11 flex-1 rounded-full text-sm font-bold"
               >
-                تلاش دوباره
+                {t("retry")}
               </Button>
             ) : (
-              <Button
-                type="button"
-                onClick={focusAddressSection}
-                className="h-11 flex-1 rounded-full text-sm font-bold"
-              >
-                انتخاب آدرس
+              <Button type="button" onClick={focusAddressSection} className="h-11 flex-1 rounded-full text-sm font-bold">
+                {t("cartSelectAddressCta")}
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setAddressNotice(null)}
-              className="h-11 flex-1 rounded-full text-sm"
-            >
-              بستن
+            <Button type="button" variant="outline" onClick={() => setAddressNotice(null)} className="h-11 flex-1 rounded-full text-sm">
+              {t("close")}
             </Button>
           </div>
         </DialogContent>
@@ -331,9 +274,7 @@ export default function CartView() {
         address={addressModal?.address}
         onSaved={handleAddressSaved}
         onOpenChange={(open) => !open && setAddressModal(null)}
-        onModeChange={(mode) =>
-          setAddressModal((m) => (m ? { ...m, mode } : m))
-        }
+        onModeChange={(mode) => setAddressModal((current) => (current ? { ...current, mode } : current))}
       />
       <CreateOrderModal
         addressId={selectedAddressId ?? 0}

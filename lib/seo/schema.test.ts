@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { postFixture, productFixture } from "@/test/seo-fixtures";
+import { BRAND } from "@/lib/brand";
 import type { Post } from "@/types/posts";
 import {
   createArticlePageNodes,
@@ -13,7 +14,7 @@ import {
   type JsonLdNode,
   type JsonLdValue,
 } from "./schema";
-import { BLOG_PATH, SITE_URL, blogPostPath } from "./site";
+import { BLOG_PATH, SITE_NAME, SITE_URL, blogPostPath } from "./site";
 
 function asNode(value: JsonLdValue | undefined): JsonLdNode | null {
   if (
@@ -172,9 +173,9 @@ describe("homepage schema", () => {
     expect(page["publisher"]).toEqual({
       "@id": organization["@id"],
     });
-    expect(page["inLanguage"]).toBe("fa-IR");
-    expect(asNode(page["primaryImageOfPage"])?.["url"]).toMatch(
-      /^https:\/\/.+\/assets\/slider\/s_1\.webp$/,
+    expect(page["inLanguage"]).toBe("fa");
+    expect(asNode(page["primaryImageOfPage"])?.["url"]).toBe(
+      `${SITE_URL}${BRAND.heroImagePath}`,
     );
     expect(page["breadcrumb"]).toBeUndefined();
   });
@@ -354,7 +355,7 @@ describe("blog article schema", () => {
 });
 
 describe("product schema", () => {
-  it("builds a ProductGroup with one Product and Offer per real variant", () => {
+  it("builds a ProductGroup with one Product per real variant", () => {
     const graph = createJsonLdGraph(
       createProductPageNodes(productFixture),
     );
@@ -375,7 +376,7 @@ describe("product schema", () => {
     expect(productGroup["category"]).toBe(
       productFixture.category.title,
     );
-    expect(asNode(productGroup["brand"])?.["name"]).toBe("ADAGIO");
+    expect(asNode(productGroup["brand"])?.["name"]).toBe(SITE_NAME);
     expect(list(productGroup["image"])).toHaveLength(2);
 
     expect(webPage["mainEntity"]).toEqual({ "@id": groupId });
@@ -397,7 +398,9 @@ describe("product schema", () => {
       expect(variant["@type"]).toBe("Product");
       expect(variant["isVariantOf"]).toEqual({ "@id": groupId });
       expect(typeof variant["sku"]).toBe("string");
-      expect(asNode(variant["offers"])?.["@type"]).toBe("Offer");
+      // Price structured data stays out until currency metadata is approved
+      // (UQ-003): the backend contract establishes no currency code/scale.
+      expect(variant["offers"]).toBeUndefined();
     }
 
     expect(new Set(
@@ -417,7 +420,7 @@ describe("product schema", () => {
     expectReferencesResolve(graph);
   });
 
-  it("uses actual Toman → IRR prices and stock-specific availability", () => {
+  it("emits no fabricated price or currency offers (UQ-003 gate)", () => {
     const graph = createJsonLdGraph(
       createProductPageNodes(productFixture),
     );
@@ -431,25 +434,15 @@ describe("product schema", () => {
       graph,
       String(asNode(variantRefs[1])?.["@id"]),
     );
-    const xlOffer = asNode(xl["offers"]);
-    const lOffer = asNode(l["offers"]);
 
     expect(xl["sku"]).toBe("1-4-2E2139");
-    expect(xlOffer?.["priceCurrency"]).toBe("IRR");
-    expect(xlOffer?.["price"]).toBe(15_400_000);
-    expect(lOffer?.["price"]).toBe(12_300_000);
-    expect(xlOffer?.["availability"]).toBe(
-      "https://schema.org/InStock",
-    );
-    expect(lOffer?.["availability"]).toBe(
-      "https://schema.org/OutOfStock",
-    );
-    expect(xlOffer?.["itemCondition"]).toBe(
-      "https://schema.org/NewCondition",
-    );
-    expect(xlOffer?.["seller"]).toEqual({
-      "@id": `${SITE_URL}/#organization`,
-    });
+    // The backend contract establishes no currency code/symbol/scale, so no
+    // Toman→IRR conversion and no Offer/priceCurrency are emitted: price
+    // structured data would be fabricated (PR-002/PR-005, UQ-003).
+    expect(xl["offers"]).toBeUndefined();
+    expect(l["offers"]).toBeUndefined();
+    expect(JSON.stringify(graph)).not.toContain("priceCurrency");
+    expect(JSON.stringify(graph)).not.toContain("Toman");
   });
 
   it("uses a plain Product when only one real variant exists", () => {
@@ -471,9 +464,7 @@ describe("product schema", () => {
       `${SITE_URL}/products/${productFixture.slug}#product`,
     );
     expect(product["sku"]).toBe("1-4-2E2139");
-    expect(asNode(product["offers"])?.["price"]).toBe(
-      15_400_000,
-    );
+    expect(product["offers"]).toBeUndefined();
     expect(webPage["mainEntity"]).toEqual({
       "@id": product["@id"],
     });

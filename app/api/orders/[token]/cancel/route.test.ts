@@ -109,7 +109,7 @@ describe("POST /api/orders/[token]/cancel", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      detail: "لغو سفارش ناموفق بود",
+      detail: "درخواست ناموفق بود.",
     });
   });
 });

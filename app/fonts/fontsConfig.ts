@@ -1,4 +1,36 @@
 import localFont from "next/font/local";
+import {
+  DM_Sans,
+  Manrope,
+  Noto_Sans_Arabic,
+  Playfair_Display,
+} from "next/font/google";
+
+/* Google-hosted fonts are downloaded at build time and self-hosted by Next.js.
+   Language-specific stacks are selected in app/globals.css via html[lang]. */
+export const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+export const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+export const notoSansArabic = Noto_Sans_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-noto-sans-arabic",
+  display: "swap",
+});
+
+export const manrope = Manrope({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 
 

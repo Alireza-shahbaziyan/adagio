@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
@@ -33,7 +34,7 @@ async function proxyOrderItemRequest(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "درخواست آیتم سفارش ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -44,7 +45,7 @@ async function proxyOrderItemRequest(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error updating order item" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

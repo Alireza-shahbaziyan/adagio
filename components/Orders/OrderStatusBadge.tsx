@@ -1,42 +1,50 @@
+"use client";
+
+import { useI18n } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages";
 import type { OrderStatus } from "@/types/checkout";
 
-const STATUS_MAP: Record<
-  string,
-  { label: string; className: string }
+const STATUS_CONFIG: Record<
+  OrderStatus,
+  { labelKey: MessageKey; className: string }
 > = {
   pending_payment: {
-    label: "در انتظار پرداخت",
-    className: "bg-yellow-500/10 text-yellow-500",
+    labelKey: "ordersStatusPendingPayment",
+    className: "bg-warning-surface text-warning-surface-foreground",
   },
   paid: {
-    label: "پرداخت شده",
-    className: "bg-green-500/10 text-green-500",
+    labelKey: "ordersStatusPaid",
+    className: "bg-success-surface text-success-surface-foreground",
   },
   cancelled: {
-    label: "لغو شده",
-    className: "bg-red-500/10 text-red-500",
+    labelKey: "ordersStatusCancelled",
+    className: "bg-danger-surface text-danger-surface-foreground",
   },
   expired: {
-    label: "منقضی شده",
-    className: "bg-gray-500/10 text-gray-500",
+    labelKey: "ordersStatusExpired",
+    className: "bg-danger-surface text-danger-surface-foreground",
+  },
+  processing: {
+    labelKey: "ordersStatusProcessing",
+    className: "bg-info-surface text-info-surface-foreground",
+  },
+  refunded: {
+    labelKey: "ordersStatusRefunded",
+    className: "border border-line-subtle bg-card text-card-foreground",
   },
 };
 
-function getDefaultStatus(status: OrderStatus) {
-  return {
-    label: status || "نامشخص",
-    className: "bg-white/10 text-muted-foreground",
-  };
-}
-
 export default function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  const config = STATUS_MAP[status] ?? getDefaultStatus(status);
+  const { t } = useI18n();
+  const config = STATUS_CONFIG[status];
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${config.className}`}
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${
+        config?.className ?? "border border-line-subtle bg-card text-card-foreground"
+      }`}
     >
-      {config.label}
+      {t(config?.labelKey ?? "ordersStatusUnknown")}
     </span>
   );
 }

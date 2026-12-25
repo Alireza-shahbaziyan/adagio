@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
+import { withBackendLang } from "@/lib/backend-lang";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 
@@ -18,7 +20,7 @@ async function proxyCartItemRequest(
 
     if (!proxy.ok) return proxy.response;
 
-    const res = await fetch(`${backend}/api/cart/items/${sku}/`, {
+    const res = await fetch(`${backend}${withBackendLang(req, `/api/cart/items/${sku}/`)}`, {
       method,
       headers: proxy.headers,
       body,
@@ -29,7 +31,7 @@ async function proxyCartItemRequest(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "درخواست سبد خرید ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -40,7 +42,7 @@ async function proxyCartItemRequest(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error updating cart item" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import Reveal from "@/components/Reveal";
+
 import ProductCard from "@/components/ProductCard/ProductCard";
-import { Product } from "@/types/products";
+import { useI18n } from "@/lib/i18n/client";
+import type { Product } from "@/types/products";
 
 export default function StoreProductGrid({
   products,
@@ -12,44 +15,35 @@ export default function StoreProductGrid({
   clearFiltersHref: string;
   hasActiveFilters: boolean;
 }) {
-  return (
-    <section
-      id="featured"
-      className="scroll-mt-24 px-5 pb-20 pt-10 md:px-16 md:pb-32"
-    >
-      {products.length === 0 ? (
-        <div className="rounded-[20px] border border-white/8 bg-[#111111] px-8 py-20 text-center">
-          <p className="mb-3 text-lg font-bold text-foreground">
-            {hasActiveFilters
-              ? "محصولی با این فیلترها پیدا نشد"
-              : "محصولی هنوز منتشر نشده است"}
+  const { t } = useI18n();
+
+  if (products.length === 0) {
+    return (
+      <section id="products-grid" className="page-container pb-10">
+        <div className="rounded-2xl border border-line-subtle bg-card px-6 py-16 text-center text-card-foreground">
+          <p className="text-lg font-bold">
+            {hasActiveFilters ? t("productsEmptyFilteredTitle") : t("productsEmptyTitle")}
           </p>
-          <p className="mb-8 text-sm text-muted-foreground">
-            {hasActiveFilters
-              ? "فیلتر دیگری را امتحان کن یا همه را پاک کن."
-              : "به‌زودی برمی‌گردیم."}
+          <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-ink-secondary">
+            {hasActiveFilters ? t("productsEmptyFilteredDesc") : t("productsEmptyDesc")}
           </p>
-          {hasActiveFilters && (
-            <Link
-              href={clearFiltersHref}
-              className="inline-block rounded-full border border-white/25 px-7 py-3 text-sm text-foreground transition-colors hover:border-white/60 hover:bg-white/8"
-            >
-              پاک‌کردن فیلترها
+          {hasActiveFilters ? (
+            <Link href={clearFiltersHref} className="btn-primary mt-6">
+              {t("productsClearFilters")}
             </Link>
-          )}
+          ) : null}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {products.map((product, i) => (
-            <Reveal
-              key={product.id}
-              style={{ transitionDelay: `${Math.min(i, 8) * 60}ms` }}
-            >
-              <ProductCard product={product} priority={i === 0} />
-            </Reveal>
-          ))}
-        </div>
-      )}
+      </section>
+    );
+  }
+
+  return (
+    <section id="products-grid" className="page-container pb-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {products.map((product, index) => (
+          <ProductCard key={product.id} product={product} priority={index < 4} />
+        ))}
+      </div>
     </section>
   );
 }

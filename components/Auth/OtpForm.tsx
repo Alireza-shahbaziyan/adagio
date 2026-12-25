@@ -1,15 +1,19 @@
 "use client";
-import { useParams } from "next/navigation";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
+
 import { useAppState } from "@/lib/app-state";
-import { ChevronRightIcon } from "@/components/icons";
 import { verifyOtpApi } from "@/services/auth.service";
 import { useSendPhone } from "@/hooks/useSendPhone";
+import LoadingButton from "@/components/loading/LoadingButton";
+import { useI18n } from "@/lib/i18n/client";
 import { queryKeys } from "@/lib/queryKeys";
+import { ApiClientError } from "@/lib/api-client";
 
 const DIGIT_KEYS = ["d0", "d1", "d2", "d3", "d4"] as const;
 type DigitKey = (typeof DIGIT_KEYS)[number];
@@ -24,9 +28,8 @@ export default function OtpForm({
   phone: string;
   next?: string | null;
 }) {
-
-  const params = useParams<{ phonenumber: string }>();
-  const { sendPhone } = useSendPhone();
+  const { t, href, formatNumber } = useI18n();
+  const { sendPhoneAsync } = useSendPhone();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useAppState();
@@ -34,13 +37,11 @@ export default function OtpForm({
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const submittedCode = useRef<string | null>(null);
 
-  const { register, handleSubmit, setValue, watch, reset } =
-    useForm<OtpFormValues>({
-      defaultValues: { d0: "", d1: "", d2: "", d3: "", d4: "" },
-    });
+  const { register, handleSubmit, setValue, watch, reset } = useForm<OtpFormValues>({
+    defaultValues: { d0: "", d1: "", d2: "", d3: "", d4: "" },
+  });
   const values = watch();
-  const code = DIGIT_KEYS.map((k) => values[k]).join("");
-
+  const code = DIGIT_KEYS.map((key) => values[key]).join("");
 
   const verifyOtp = useMutation({
     mutationFn: verifyOtpApi,
@@ -52,8 +53,8 @@ export default function OtpForm({
         queryClient.invalidateQueries({ queryKey: queryKeys.wishlist }),
         queryClient.invalidateQueries({ queryKey: queryKeys.bootstrap }),
       ]);
-      showToast("وارد شدی. خوش آمدی.");
-      router.replace(next ?? "/");
+      showToast(t("loginWelcomeToast"));
+      router.replace(next ?? href("/"));
     },
     onError: () => {
       reset();
@@ -64,15 +65,15 @@ export default function OtpForm({
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    const timer = setTimeout(() => setSecondsLeft((seconds) => seconds - 1), 1000);
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 
   const onSubmit = handleSubmit((data) => {
-    const fullCode = DIGIT_KEYS.map((k) => data[k]).join("");
+    const fullCode = DIGIT_KEYS.map((key) => data[key]).join("");
     if (fullCode.length < 5 || submittedCode.current === fullCode) return;
     submittedCode.current = fullCode;
-    verifyOtp.mutate({ phone, code: fullCode  });
+    verifyOtp.mutate({ phone, code: fullCode });
   });
 
   useEffect(() => {
@@ -80,129 +81,118 @@ export default function OtpForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
-  const focusBox = (i: number) => boxRefs.current[i]?.focus();
+  const focusBox = (index: number) => boxRefs.current[index]?.focus();
 
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const digits = e.clipboardData
-      .getData("text")
-      .replace(/\D/g, "")
-      .slice(0, 5);
+  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const digits = event.clipboardData.getData("text").replace(/\D/g, "").slice(0, 5);
     if (!digits) return;
-    e.preventDefault();
-    digits.split("").forEach((d, i) => setValue(DIGIT_KEYS[i], d));
+    event.preventDefault();
+    digits.split("").forEach((digit, index) => setValue(DIGIT_KEYS[index], digit));
     focusBox(Math.min(digits.length, 5) - 1);
   };
 
-  const handleResend = () => {
+  async function handleResend() {
+    if (secondsLeft > 0) return;
     try {
-      if (secondsLeft > 0) return;
-      sendPhone({ phone: params.phonenumber, next });
-      showToast("کد دوباره ارسال شد.");
+      await sendPhoneAsync({ phone, next });
+      showToast(t("loginOtpResendToast"));
       setSecondsLeft(RESEND_SECONDS);
-    } catch (error) {
-      console.log(error);
-      showToast("خطایی در ارسال دوباره کد پیش آمد . با پشتیبانی تماس بگیرید");
+    } catch {
+      showToast(t("loginOtpResendError"));
       setSecondsLeft(RESEND_SECONDS);
     }
-  };
+  }
+
+  const errorMessage =
+    verifyOtp.error instanceof ApiClientError && verifyOtp.error.message
+      ? verifyOtp.error.message
+      : t("loginOtpInvalid");
 
   return (
     <>
       <Link
-        href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-        className="mb-6 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+        href={href(next ? `/login?next=${encodeURIComponent(next)}` : "/login")}
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-secondary transition-colors hover:text-link"
       >
-        <ChevronRightIcon size={14} />
-        ویرایش شماره
+        <ChevronRight size={15} aria-hidden="true" className="rotate-180 rtl:rotate-0" />
+        {t("loginEditPhone")}
       </Link>
 
-      <div className="mb-9 text-center">
-        <p className="mb-4 text-[11px] tracking-[1px] text-muted-foreground">
-          مرحله ۲ از ۲
+      <div className="mb-8 text-center">
+        <p className="mb-3 text-xs font-medium text-ink-secondary">
+          {t("loginStep", { current: formatNumber(2), total: formatNumber(2) })}
         </p>
-        <h1 className="text-[26px] font-black text-foreground md:text-[34px]">
-          کد را وارد کن
+        <h1 className="font-display text-3xl font-semibold leading-tight text-ink md:text-4xl">
+          {t("loginOtpTitle")}
         </h1>
-        <p className="mt-3 text-[13px] leading-[1.8] text-muted-foreground">
-          کد ارسال‌شده به{" "}
-          <span
-            style={{ direction: "ltr", unicodeBidi: "isolate" }}
-            className="font-yekanBakhFontForFarsiChar"
-          >
-            {phone}
-          </span>{" "}
-          را وارد کن.
+        <p className="mt-3 text-sm leading-7 text-ink-secondary">
+          {t("loginOtpSubtitle", { phone })}
         </p>
       </div>
 
-      <form onSubmit={onSubmit}>
+      <form onSubmit={onSubmit} noValidate>
         <div dir="ltr" className="mb-5 flex justify-center gap-3">
-          {DIGIT_KEYS.map((key, i) => {
+          {DIGIT_KEYS.map((key, index) => {
             const field = register(key, { required: true, pattern: /^[0-9]$/ });
             return (
               <input
                 key={key}
                 {...field}
-                ref={(el) => {
-                  field.ref(el);
-                  boxRefs.current[i] = el;
+                ref={(element) => {
+                  field.ref(element);
+                  boxRefs.current[index] = element;
                 }}
                 type="tel"
                 inputMode="numeric"
                 maxLength={1}
-                autoFocus={i === 0}
-                onChange={(e) => {
-                  field.onChange(e);
-                  if (e.target.value && i < 4) focusBox(i + 1);
+                autoFocus={index === 0}
+                aria-label={t("loginDigitAria", { index: index + 1 })}
+                onChange={(event) => {
+                  field.onChange(event);
+                  if (event.target.value && index < 4) focusBox(index + 1);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === "Backspace" && !values[key] && i > 0)
-                    focusBox(i - 1);
+                onKeyDown={(event) => {
+                  if (event.key === "Backspace" && !values[key] && index > 0) focusBox(index - 1);
                 }}
                 onPaste={handlePaste}
-                className="font-yekanBakhFontForFarsiChar h-14 w-12 rounded-2xl border border-white/[0.12] bg-[#181818] text-center text-xl text-foreground outline-none transition-colors focus:border-white/50 md:h-16 md:w-14"
+                className="h-14 w-12 rounded-xl border border-line bg-card text-center text-xl font-bold text-ink md:h-16 md:w-14"
               />
             );
           })}
         </div>
 
         {verifyOtp.isError && (
-          <p className="mb-5 text-center text-xs text-[#e5787e]">
-            کد نادرست است. دوباره امتحان کن.
+          <p className="feedback-error mb-5 rounded-xl px-4 py-3 text-center text-xs leading-6" role="alert">
+            {errorMessage}
           </p>
         )}
 
         <button
           type="submit"
           disabled={code.length < 5 || verifyOtp.isPending}
-          className="mb-7 flex w-full items-center justify-center rounded-full bg-foreground py-[17px] text-[15px] font-bold text-primary-foreground transition-all hover:scale-[1.02] hover:shadow-[0_8px_30px_rgba(243,243,243,0.18)] disabled:opacity-40 disabled:hover:scale-100 disabled:hover:shadow-none"
+          className="btn-primary mb-6 w-full py-3.5"
         >
           {verifyOtp.isPending ? (
-            <span className="eq-bars">
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
+            <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
-            "تأیید کد"
+            t("loginOtpVerify")
           )}
         </button>
       </form>
 
-      <p className="text-center text-[13px] text-muted-foreground">
+      <p className="text-center text-sm text-ink-secondary">
         {secondsLeft > 0 ? (
-          <span style={{ direction: "ltr" }} className="inline-block">
-            ارسال دوباره کد ({secondsLeft})
+          <span dir="ltr" className="inline-block">
+            {t("loginOtpResendIn", { seconds: formatNumber(secondsLeft) })}
           </span>
         ) : (
-          <button
+          <LoadingButton
             type="button"
-            onClick={handleResend}
-            className="bg-transparent p-0 text-[13px] text-foreground underline"
+            onClickAsync={handleResend}
+            className="font-medium text-link underline underline-offset-4"
           >
-            ارسال دوباره کد
-          </button>
+            {t("loginOtpResend")}
+          </LoadingButton>
         )}
       </p>
     </>

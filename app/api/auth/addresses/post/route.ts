@@ -1,4 +1,5 @@
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { NextRequest, NextResponse } from "next/server";
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!res.ok) {
-      return NextResponse.json(data ?? { detail: "ثبت آدرس ناموفق بود" }, {
+      return NextResponse.json(data ?? { detail: apiFallback(req, "generic") }, {
         status: res.status,
       });
     }
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error creating address" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

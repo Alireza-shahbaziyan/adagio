@@ -39,6 +39,21 @@ function messageFromDetail(value: unknown): string | null {
   return null;
 }
 
+export function clientFallbackMessage(): string {
+  const lang =
+    typeof document !== "undefined" ? document.documentElement.lang : "fa";
+  switch (lang) {
+    case "en":
+      return "Request failed";
+    case "ar":
+      return "فشل الطلب";
+    case "ru":
+      return "Запрос не выполнен";
+    default:
+      return "درخواست ناموفق بود";
+  }
+}
+
 function normalizeError(status: number, data: unknown): ApiError {
   if (isRecord(data)) {
     const code =
@@ -81,7 +96,7 @@ function normalizeError(status: number, data: unknown): ApiError {
       Object.values(fieldErrors)
         .flat()
         .find((item) => item.trim().length > 0) ??
-      "درخواست ناموفق بود";
+      clientFallbackMessage();
 
     return {
       status,
@@ -93,7 +108,7 @@ function normalizeError(status: number, data: unknown): ApiError {
 
   return {
     status,
-    message: "درخواست ناموفق بود",
+    message: clientFallbackMessage(),
   };
 }
 
@@ -112,14 +127,14 @@ function getCsrfTokenFromCookie(): string | null {
 let pendingCsrfRequest: Promise<string | null> | null = null;
 
 async function ensureCsrfToken(): Promise<string | null> {
-  // 1. اگر قبلاً token داریم، همان را استفاده کن
+  // 1. Use the existing CSRF token if present.
   const existingToken = getCsrfTokenFromCookie();
 
   if (existingToken) {
     return existingToken;
   }
 
-  // 2. جلوگیری از چند درخواست همزمان برای گرفتن CSRF
+  // 2. Deduplicate concurrent CSRF initialization requests.
   if (pendingCsrfRequest) {
     return pendingCsrfRequest;
   }
@@ -136,7 +151,7 @@ async function ensureCsrfToken(): Promise<string | null> {
         return null;
       }
 
-      // Route Handler باید Set-Cookie را روی Browser ست کرده باشد
+      // The route handler forwards Set-Cookie to the browser.
       return getCsrfTokenFromCookie();
     } catch {
       return null;
@@ -165,8 +180,11 @@ export async function apiRequest<T>(
 
   const headers = new Headers(init?.headers);
 
-  // فقط اگر caller خودش Content-Type نداده باشد
-  if (!headers.has("Content-Type")) {
+  // Only set a JSON content type when the caller has not supplied one.
+  // FormData bodies carry their own multipart boundary.
+  const isFormData =
+    typeof FormData !== "undefined" && init?.body instanceof FormData;
+  if (!headers.has("Content-Type") && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
 

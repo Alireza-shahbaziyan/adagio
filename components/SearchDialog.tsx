@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+
 import {
   Command,
   CommandDialog,
@@ -14,9 +15,11 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getStoreProducts } from "@/lib/store";
+import { apiRequest } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n/client";
+import { formatBackendAmount } from "@/lib/price";
 import { queryKeys } from "@/lib/queryKeys";
-import { formatPrice } from "@/lib/utils";
+import type { ProductsResponse } from "@/types/products";
 
 export default function SearchDialog({
   open,
@@ -26,6 +29,7 @@ export default function SearchDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const { locale, t, href, formatNumber } = useI18n();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
 
@@ -42,58 +46,65 @@ export default function SearchDialog({
   }, [open]);
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: queryKeys.products.search(debounced),
-    queryFn: () => getStoreProducts({ search: debounced }),
+    queryKey: queryKeys.products.search(locale, debounced),
+    queryFn: () =>
+      apiRequest<ProductsResponse>(
+        `/api/search?q=${encodeURIComponent(debounced)}&lang=${locale}`,
+      ),
     enabled: debounced.length > 0,
+    staleTime: 30_000,
   });
 
   const results = data?.results ?? [];
 
   function handleSelect(slug: string) {
     onOpenChange(false);
-    router.push(`/products/${slug}`);
+    router.push(href(`/products/${slug}`));
   }
 
   return (
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="جستجوی محصول"
-      description="نام محصول مورد نظرت را جستجو کن"
+      title={t("searchTitle")}
+      description={t("searchDescription")}
     >
       <Command shouldFilter={false}>
         <CommandInput
-          placeholder="جستجوی محصول…"
+          placeholder={t("searchPlaceholder")}
           value={query}
           onValueChange={setQuery}
         />
         <CommandList>
           {debounced.length === 0 ? (
-            <CommandEmpty>برای جستجو، نام محصول را تایپ کن…</CommandEmpty>
+            <CommandEmpty>{t("searchHint")}</CommandEmpty>
           ) : isLoading ? (
             <div className="flex flex-col gap-2 p-2">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+              {[0, 1, 2].map((item) => (
+                <Skeleton key={item} className="h-12 w-full" />
               ))}
             </div>
           ) : isError ? (
-            <CommandEmpty>
-              مشکلی در جستجو پیش آمد. دوباره امتحان کن.
-            </CommandEmpty>
+            <CommandEmpty>{t("searchError")}</CommandEmpty>
           ) : results.length === 0 ? (
-            <CommandEmpty>محصولی با این نام پیدا نشد.</CommandEmpty>
+            <CommandEmpty>{t("searchNoResults")}</CommandEmpty>
           ) : (
-            <CommandGroup heading={`${data?.count ?? results.length} نتیجه`}>
+            <CommandGroup heading={t("searchResults", { count: formatNumber(data?.count ?? results.length) })}>
               {results.map((product) => {
                 const image = product.images?.[0]?.image;
-                const price = product.variants?.[0]?.price;
+                const priceValue =
+                  product.variants.find((variant) => variant.price !== null)?.price ??
+                  product.variants[0]?.price ??
+                  null;
+                const price = formatBackendAmount(priceValue, locale);
+
                 return (
                   <CommandItem
                     key={product.id}
                     value={`${product.title} ${product.slug}`}
                     onSelect={() => handleSelect(product.slug)}
                   >
-                    <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-muted">
+                    <div className="relative size-10 shrink-0 overflow-hidden rounded-md bg-background">
                       {image && (
                         <Image
                           src={image}
@@ -106,13 +117,9 @@ export default function SearchDialog({
                     </div>
                     <div className="flex flex-1 flex-col overflow-hidden">
                       <span className="truncate">{product.title}</span>
-                      {price != null && (
-                        <span
-                          className="text-xs text-muted-foreground"
-                        >
-                          {formatPrice(price)}
-                        </span>
-                      )}
+                      <span className="text-xs text-ink-secondary">
+                        {price ?? t("priceUnavailable")}
+                      </span>
                     </div>
                   </CommandItem>
                 );

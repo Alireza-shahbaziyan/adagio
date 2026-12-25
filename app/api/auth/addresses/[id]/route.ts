@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
@@ -28,7 +29,7 @@ export async function PUT(
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
-      return NextResponse.json(data ?? { detail: "ویرایش آدرس ناموفق بود" }, {
+      return NextResponse.json(data ?? { detail: apiFallback(req, "generic") }, {
         status: res.status,
       });
     }
@@ -39,7 +40,7 @@ export async function PUT(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error updating address" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }
@@ -73,7 +74,7 @@ export async function DELETE(
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
-      return NextResponse.json(data ?? { detail: "حذف آدرس ناموفق بود" }, {
+      return NextResponse.json(data ?? { detail: apiFallback(req, "generic") }, {
         status: res.status,
       });
     }
@@ -84,7 +85,7 @@ export async function DELETE(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error deleting address" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

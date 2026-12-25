@@ -1,33 +1,53 @@
 "use client";
 
-import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Heart, Home, LayoutGrid, ShoppingBag, UserRound } from "lucide-react";
 
-import { useWishlistCount } from "@/lib/wishlist";
-import {  HomeIcon, UserIcon } from "@/components/icons";
-import { useMembership } from "@/hooks/useMembership";
-import { Heart, Home, Store } from "lucide-react";
 import MobileNavLink from "@/components/MobileNavBottom/MobileNavLink";
+import { useWishlistCount } from "@/lib/wishlist";
+import { useCartItemCount } from "@/lib/cart";
+import { stripLocalePrefix } from "@/lib/i18n/routing";
+import { useI18n } from "@/lib/i18n/client";
 
 export default function MobileBottomNav() {
+  const { t } = useI18n();
   const wishlistCount = useWishlistCount();
-  const { user: isUser , isGuest,isLoading } = useMembership();
-  console.log(wishlistCount.toString())
-  return (
-    <div
-      className="fixed inset-x-0 bottom-0 z-1000 flex justify-around border-t border-white/8 bg-[#111111]/95 px-2 pt-2.5 backdrop-blur-xl md:hidden"
-      style={{ paddingBottom: "calc(10px + env(safe-area-inset-bottom))" }}
-    >
-      <MobileNavLink link="/" icon={Store} />
-      <MobileNavLink link="/store" icon={Home} />
-      <MobileNavLink link="/store/wishlist" icon={Heart} value={wishlistCount.toString()}/>
-    
-    {isGuest&& <Link
-        href="/login"
-        className="flex h-11 w-11 items-center justify-center text-muted-foreground"
-      >
-        <UserIcon size={20} />
-      </Link>}
+  const cartCount = useCartItemCount();
+  const pathname = usePathname() || "/";
+  const cleanPath = stripLocalePrefix(pathname).pathname.split("?")[0];
 
-    </div>
+  const isActive = (target: string) =>
+    target === "/" ? cleanPath === "/" : cleanPath === target || cleanPath.startsWith(`${target}/`);
+
+  return (
+    <nav
+      aria-label={t("menu")}
+      className="fixed inset-x-0 bottom-0 z-[90] flex items-center justify-around border-t border-line-subtle bg-card/95 px-2 pt-2 text-card-foreground backdrop-blur-md md:hidden"
+      style={{ paddingBottom: "calc(8px + env(safe-area-inset-bottom))" }}
+    >
+      <MobileNavLink link="/" icon={Home} labelKey="home" className={isActive("/") ? "text-link" : undefined} />
+      <MobileNavLink link="/products" icon={ShoppingBag} labelKey="products" className={isActive("/products") ? "text-link" : undefined} />
+      <MobileNavLink link="/categories" icon={LayoutGrid} labelKey="categories" className={isActive("/categories") ? "text-link" : undefined} />
+      <MobileNavLink
+        link="/wishlist"
+        icon={Heart}
+        labelKey="wishlist"
+        value={wishlistCount > 0 ? String(wishlistCount) : null}
+        className={isActive("/wishlist") ? "text-link" : undefined}
+      />
+      <MobileNavLink
+        link="/cart"
+        icon={ShoppingBag}
+        labelKey="cart"
+        value={cartCount > 0 ? String(cartCount) : null}
+        className={isActive("/cart") ? "text-link" : undefined}
+      />
+      <MobileNavLink
+        link="/profile"
+        icon={UserRound}
+        labelKey="profile"
+        className={isActive("/profile") ? "text-link" : undefined}
+      />
+    </nav>
   );
 }

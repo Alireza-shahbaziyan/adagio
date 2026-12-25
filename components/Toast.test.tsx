@@ -3,6 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import Toast from "@/components/Toast";
 import { AppStateProvider, useAppState } from "@/lib/app-state";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getMessages } from "@/lib/i18n/messages";
+
+const messages = getMessages("fa");
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -19,10 +23,12 @@ function TriggerToast({ message }: { message: string }) {
 
 function renderToast(message: string) {
   return render(
-    <AppStateProvider>
-      <TriggerToast message={message} />
-      <Toast />
-    </AppStateProvider>,
+    <LocaleProvider locale="fa" messages={getMessages("fa")}>
+      <AppStateProvider>
+        <TriggerToast message={message} />
+        <Toast />
+      </AppStateProvider>
+    </LocaleProvider>,
   );
 }
 
@@ -45,7 +51,9 @@ describe("shared Toast", () => {
     expect(className).toContain("min-w-0");
     // Width is capped below the viewport width so nothing can overflow.
     expect(className).toContain("max-w-[calc(");
-    expect(className).toContain("env(safe-area-inset-left)");
+    // Centered horizontally so it can never overflow on either side.
+    expect(className).toContain("left-1/2");
+    expect(className).toContain("-translate-x-1/2");
 
     // The message itself wraps instead of forcing the pill wider.
     const messageNode = screen.getByText(message);
@@ -72,7 +80,7 @@ describe("shared Toast", () => {
     fireEvent.click(screen.getByRole("button", { name: "show toast" }));
     expect(screen.getByRole("status")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "بستن پیام" }));
+    fireEvent.click(screen.getByRole("button", { name: messages.close }));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 

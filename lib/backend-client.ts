@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backend, frontend, referer } from "@/utils/getURL";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
+import { apiFallback } from "@/lib/api-fallback";
 
 const MUTATING_METHODS = new Set([
   "POST",
@@ -164,8 +165,7 @@ export async function backendFetch(
 
           const response = NextResponse.json(
             data ?? {
-              detail:
-                "Unable to initialize CSRF token",
+              detail: apiFallback(req, "csrf"),
             },
             {
               status: csrfResponse.status,
@@ -182,7 +182,7 @@ export async function backendFetch(
 
         return NextResponse.json(
           {
-            detail: "Unable to initialize CSRF token",
+            detail: apiFallback(req, "csrf"),
           },
           { status: 500 },
         );
@@ -260,6 +260,23 @@ export async function backendFetch(
 
     const text = await response.text();
 
+    // Bodyless responses (e.g. the 204 of `DELETE /api/reviews/{id}/`) must be
+    // forwarded with their status only — a JSON body is invalid here and would
+    // make `NextResponse.json` throw. Error responses without a body keep
+    // falling through to the localized `fallbackDetail` below.
+    if (response.status === 204 || response.status === 205) {
+      const emptyResponse = new NextResponse(null, {
+        status: response.status,
+      });
+
+      if (csrfResponse) {
+        forwardSetCookie(csrfResponse, emptyResponse);
+      }
+      forwardSetCookie(response, emptyResponse);
+
+      return emptyResponse;
+    }
+
     let data: unknown = null;
 
     try {
@@ -303,7 +320,7 @@ export async function backendFetch(
 
     return NextResponse.json(
       {
-        detail: "Internal Server Error",
+        detail: apiFallback(req, "server"),
       },
       { status: 500 },
     );
@@ -359,7 +376,7 @@ export async function buildProxyHeaders(
         .catch(() => null);
 
       const response = NextResponse.json(
-        data ?? { detail: "Unable to initialize CSRF token" },
+        data ?? { detail: apiFallback(req, "csrf") },
         { status: csrf.csrfResponse.status },
       );
 
@@ -371,7 +388,7 @@ export async function buildProxyHeaders(
     return {
       ok: false,
       response: NextResponse.json(
-        { detail: "Unable to initialize CSRF token" },
+        { detail: apiFallback(req, "csrf") },
         { status: 500 },
       ),
     };

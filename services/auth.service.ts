@@ -59,3 +59,24 @@ export async function updateMe(
     body: JSON.stringify(payload),
   });
 }
+
+/**
+ * Uploads a new profile picture through `PATCH /api/auth/me/` as
+ * multipart/form-data (the documented `avatar` field). The user's other
+ * profile data is preserved by the partial update.
+ */
+export async function updateMyAvatar(input: {
+  file: Blob;
+  fileName?: string;
+}): Promise<User> {
+  const form = new FormData();
+  form.append(
+    "avatar",
+    input.file,
+    input.fileName ?? "avatar.jpg",
+  );
+  return apiRequest<User>("/api/auth/me", {
+    method: "PATCH",
+    body: form,
+  });
+}

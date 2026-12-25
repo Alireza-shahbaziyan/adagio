@@ -2,69 +2,53 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Search, X } from "lucide-react";
+
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
-import { ChevronDownIcon, SearchIcon } from "@/components/icons";
 import {
   ORDERING_OPTIONS,
   buildStoreQuery,
+  resolveOrdering,
   type StoreQueryState,
 } from "@/lib/store";
-import type { Collection } from "@/types/singleProduct";
+import type { CategoryList } from "@/types/category";
 
-const FEATURED_OPTIONS: { value: "" | "true" | "false"; label: string }[] = [
-  { value: "", label: "همه" },
-  { value: "true", label: "ویژه" },
-  { value: "false", label: "غیرویژه" },
-];
+const SELECT_CLASS =
+  "h-11 w-full appearance-none rounded-xl border border-line bg-card ps-3 pe-8 text-sm font-medium text-ink outline-none transition-colors hover:border-line";
 
-function pillClass(active: boolean) {
-  return cn(
-    "shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-[13px] transition-colors",
-    active
-      ? "border-foreground bg-foreground text-primary-foreground font-bold"
-      : "border-white/[0.15] text-muted-foreground hover:border-white/40 hover:text-foreground",
+function SelectShell({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("relative", className)}>
+      {children}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        className="pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-secondary"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
+        <path d="M5 7.5 10 12.5 15 7.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
   );
 }
 
 export default function StoreFilters({
-  collections,
-  activeCollectionSlug,
+  basePath,
+  categories,
   queryState,
   resultCount,
 }: {
-  collections: Collection[];
-  activeCollectionSlug?: string;
+  basePath: string;
+  categories: CategoryList[];
   queryState: StoreQueryState;
   resultCount: number;
 }) {
   const router = useRouter();
-  const basePath = activeCollectionSlug
-    ? `/store/collection/${activeCollectionSlug}`
-    : "/store";
-
+  const { t, href, formatNumber } = useI18n();
   const [searchValue, setSearchValue] = useState(queryState.search ?? "");
-  const [collectionOpen, setCollectionOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -77,153 +61,146 @@ export default function StoreFilters({
     };
   }, []);
 
-  function navigate(path: string, overrides: Partial<StoreQueryState>) {
-    router.push(`${path}${buildStoreQuery(queryState, overrides)}#featured`);
+  function navigate(overrides: Partial<StoreQueryState>) {
+    router.push(`${href(basePath)}${buildStoreQuery(queryState, overrides)}`);
   }
 
   function handleSearchChange(value: string) {
     setSearchValue(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      navigate(basePath, { search: value, page: "1" });
-    }, 400);
+    debounceRef.current = setTimeout(() => navigate({ search: value, page: "1" }), 400);
   }
 
-  function handleCollectionSelect(slug?: string) {
-    setCollectionOpen(false);
-    navigate(slug ? `/store/collection/${slug}` : "/store", { page: "1" });
-  }
-
-  const activeCollection = collections.find(
-    (c) => c.slug === activeCollectionSlug,
+  const activeOrdering = resolveOrdering(queryState.ordering);
+  const hasActiveFilters = Boolean(
+    queryState.search ||
+      queryState.category ||
+      queryState.featured ||
+      queryState.in_stock ||
+      activeOrdering !== "-published_at",
   );
-  const activeOrdering =
-    ORDERING_OPTIONS.find((option) => option.value === queryState.ordering) ??
-    ORDERING_OPTIONS[0];
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {/* Search */}
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[#6b6b6b]">
-            <SearchIcon size={16} />
-          </span>
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+        <div className="relative">
+          <label htmlFor="products-search" className="sr-only">
+            {t("productsSearchLabel")}
+          </label>
+          <Search
+            size={17}
+            aria-hidden="true"
+            className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-ink-secondary"
+          />
           <input
+            id="products-search"
             type="search"
             value={searchValue}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
+            onChange={(event) => handleSearchChange(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
               if (debounceRef.current) clearTimeout(debounceRef.current);
-              navigate(basePath, { search: searchValue, page: "1" });
+              navigate({ search: searchValue, page: "1" });
             }}
-            placeholder="جستجوی محصول…"
-            aria-label="جستجوی محصول"
-            className="h-12 w-full rounded-full border border-white/12 bg-[#111111] py-2 pr-11 pl-5 text-sm text-foreground outline-none transition-colors placeholder:text-[#6b6b6b] focus:border-white/40"
+            placeholder={t("productsSearchPlaceholder")}
+            aria-label={t("productsSearchLabel")}
+            className="field-input ps-10"
           />
         </div>
 
-        {/* Collection combobox */}
-        <Popover open={collectionOpen} onOpenChange={setCollectionOpen}>
-          <PopoverTrigger className="flex h-12 min-w-45 items-center justify-between gap-2 rounded-full border border-white/[0.12] bg-[#111111] px-5 text-sm text-foreground transition-colors hover:border-white/40">
-            <span className="truncate">
-              {activeCollection ? activeCollection.title : "همه کالکشن‌ها"}
-            </span>
-            <ChevronDownIcon size={14} />
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            className="w-70 border-white/1 bg-[#181818] p-0 text-foreground"
+        <SelectShell>
+          <label htmlFor="products-category" className="sr-only">
+            {t("productsCategoryLabel")}
+          </label>
+          <select
+            id="products-category"
+            value={queryState.category ?? ""}
+            onChange={(event) =>
+              navigate({ category: event.target.value || undefined, page: "1" })
+            }
+            className={SELECT_CLASS}
           >
-            <Command className="bg-transparent">
-              <CommandInput placeholder="جستجوی کالکشن…" />
-              <CommandList>
-                <CommandEmpty className="text-muted-foreground">
-                  کالکشنی پیدا نشد
-                </CommandEmpty>
-                <CommandGroup>
-                  <CommandItem
-                    value="همه کالکشن‌ها all"
-                    data-checked={!activeCollectionSlug}
-                    onSelect={() => handleCollectionSelect(undefined)}
-                  >
-                    همه کالکشن‌ها
-                  </CommandItem>
-                  {collections.map((collection) => (
-                    <CommandItem
-                      key={collection.id}
-                      value={`${collection.title} ${collection.slug}`}
-                      data-checked={collection.slug === activeCollectionSlug}
-                      onSelect={() => handleCollectionSelect(collection.slug)}
-                    >
-                      {collection.title}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+            <option value="">{t("productsAllCategories")}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.slug}>
+                {category.title}
+              </option>
+            ))}
+          </select>
+        </SelectShell>
+
+        <SelectShell>
+          <label htmlFor="products-featured" className="sr-only">
+            {t("productsFeaturedLabel")}
+          </label>
+          <select
+            id="products-featured"
+            value={queryState.featured ?? ""}
+            onChange={(event) =>
+              navigate({ featured: event.target.value || undefined, page: "1" })
+            }
+            className={SELECT_CLASS}
+          >
+            <option value="">{t("productsFeaturedAll")}</option>
+            <option value="true">{t("productsFeaturedOnly")}</option>
+            <option value="false">{t("productsFeaturedOff")}</option>
+          </select>
+        </SelectShell>
+
+        <SelectShell>
+          <label htmlFor="products-stock" className="sr-only">
+            {t("productsStockLabel")}
+          </label>
+          <select
+            id="products-stock"
+            value={queryState.in_stock ?? ""}
+            onChange={(event) =>
+              navigate({ in_stock: event.target.value || undefined, page: "1" })
+            }
+            className={SELECT_CLASS}
+          >
+            <option value="">{t("productsStockAll")}</option>
+            <option value="true">{t("productsStockIn")}</option>
+            <option value="false">{t("productsStockOut")}</option>
+          </select>
+        </SelectShell>
+
+        <SelectShell>
+          <label htmlFor="products-ordering" className="sr-only">
+            {t("productsOrderLabel")}
+          </label>
+          <select
+            id="products-ordering"
+            value={activeOrdering}
+            onChange={(event) =>
+              navigate({ ordering: event.target.value, page: "1" })
+            }
+            className={SELECT_CLASS}
+          >
+            {ORDERING_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {t(option.labelKey)}
+              </option>
+            ))}
+          </select>
+        </SelectShell>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Ordering */}
-        <div className="flex flex-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="مرتب‌سازی بر اساس"
-              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/[0.15] bg-transparent px-4 py-2 text-[13px] text-muted-foreground outline-none transition-colors hover:border-white/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-popup-open:border-white/40 data-popup-open:text-foreground"
-            >
-              {activeOrdering.label}
-              <ChevronDownIcon size={14} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="bottom"
-              sideOffset={2}
-              align="start"
-              collisionAvoidance={{ side: "none" }}
-              className="w-auto min-w-40 border-white/10 bg-[#181818] text-foreground"
-            >
-              <DropdownMenuRadioGroup
-                value={activeOrdering.value}
-                onValueChange={(value) =>
-                  navigate(basePath, { ordering: value, page: "1" })
-                }
-              >
-                {ORDERING_OPTIONS.map((option) => (
-                  <DropdownMenuRadioItem
-                    key={option.value}
-                    value={option.value}
-                    closeOnClick
-                  >
-                    {option.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
-        {/* Featured */}
-        <div className="flex gap-2">
-          {FEATURED_OPTIONS.map((option) => (
-            <Link
-              key={option.value || "all"}
-              href={`${basePath}${buildStoreQuery(queryState, { featured: option.value || undefined, page: "1" })}#featured`}
-              className={pillClass(
-                (queryState.featured ?? "") === option.value,
-              )}
-            >
-              {option.label}
-            </Link>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-secondary" aria-live="polite">
+          {t("productsCount", { count: formatNumber(resultCount) })}
+        </p>
+        {hasActiveFilters ? (
+          <button
+            type="button"
+            onClick={() => router.push(href(basePath))}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-xs font-bold text-ink transition-colors hover:bg-action hover:text-action-foreground"
+          >
+            <X size={14} aria-hidden="true" />
+            {t("productsClearFilters")}
+          </button>
+        ) : null}
       </div>
-
-      <p style={{ direction: "ltr" }} className="text-sm text-muted-foreground">
-        {resultCount} محصول
-      </p>
     </div>
   );
 }

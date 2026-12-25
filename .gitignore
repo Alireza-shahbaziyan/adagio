@@ -49,3 +49,7 @@ graphify-out
 .agents
 CLAUDE.md
 skills-lock.json
+.specify
+.opencode
+
+Adagio_backend_swagger.yaml

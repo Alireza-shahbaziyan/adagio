@@ -1,6 +1,9 @@
 "use client";
+
 import { useForm } from "react-hook-form";
+
 import { IRAN_PHONE_PATTERN } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n/client";
 import { useSendPhone } from "@/hooks/useSendPhone";
 
 type PhoneFormValues = {
@@ -8,7 +11,8 @@ type PhoneFormValues = {
 };
 
 export default function LoginForm({ next }: { next?: string | null }) {
-  const { sendPhone, isPending } = useSendPhone();
+  const { t } = useI18n();
+  const { sendPhone, isPending, error } = useSendPhone();
   const {
     register,
     handleSubmit,
@@ -23,69 +27,62 @@ export default function LoginForm({ next }: { next?: string | null }) {
 
   return (
     <div className="relative">
-      {/* Loading Overlay Card */}
       {isPending && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="rounded-2xl bg-[#181818] px-6 py-5 text-center shadow-lg border border-white/10">
-            <div className="mb-3 h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent mx-auto" />
-            <p className="text-sm text-foreground">در حال ارسال کد تأیید...</p>
+        <div className="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-[var(--scrim)] backdrop-blur-sm">
+          <div className="rounded-2xl border border-line bg-popover px-6 py-5 text-center text-popover-foreground shadow-elevated">
+            <div className="mx-auto mb-3 h-6 w-6 animate-spin rounded-full border-2 border-line border-t-transparent" />
+            <p className="text-sm">{t("loginSending")}</p>
           </div>
         </div>
       )}
 
-      {/* Header */}
-      <div className="mb-9 text-center">
-        <p className="mb-4 text-[11px] tracking-[1px] text-muted-foreground">
-          اعضای آداجیو
-        </p>
-        <h1 className="text-[26px] font-black text-foreground md:text-[34px]">
-          ورود با شماره موبایل
+      <div className="mb-8 text-center">
+        <p className="mb-3 text-xs font-medium text-ink-secondary">{t("loginEyebrow")}</p>
+        <h1 className="font-display text-3xl font-semibold leading-tight text-ink md:text-4xl">
+          {t("loginTitle")}
         </h1>
-        <p className="mt-3 text-[13px] leading-[1.8] text-muted-foreground">
-          کد یکبارمصرف را برایت پیامک می‌کنیم.
-        </p>
+        <p className="mt-3 text-sm leading-7 text-ink-secondary">{t("loginSubtitle")}</p>
       </div>
 
-      {/* Form */}
-      <form onSubmit={onSubmit} className="relative">
-        <div className="mb-7">
-          <label className="mb-2 block text-xs text-muted-foreground">
-            شماره موبایل
+      <form onSubmit={onSubmit} className="relative" noValidate>
+        <div className="mb-6">
+          <label htmlFor="login-phone" className="mb-2 block text-sm font-bold text-ink">
+            {t("loginPhoneLabel")}
           </label>
-
           <input
+            id="login-phone"
             type="tel"
             inputMode="numeric"
-            autoComplete="off"
+            autoComplete="tel"
             maxLength={11}
-            placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-            style={{ textAlign: "right", direction: "ltr" }}
-            className="w-full rounded-2xl border border-white/12 bg-[#181818] px-[18px] py-[15px] text-[15px] tracking-[1px] text-foreground outline-none transition-colors focus:border-white/50"
+            dir="ltr"
+            placeholder={t("loginPhonePlaceholder")}
+            aria-invalid={Boolean(errors.phone)}
+            className="field-input text-start tracking-wide"
             {...register("phone", {
               required: true,
               pattern: IRAN_PHONE_PATTERN,
             })}
           />
-
           {errors.phone && (
-            <p className="mt-2 text-xs text-[#e5787e]">
-              شماره موبایل را درست وارد کن، مثلاً ۰۹۱۲۳۴۵۶۷۸۹.
+            <p className="mt-2 text-xs text-danger" role="alert">
+              {t("loginPhoneError")}
             </p>
           )}
         </div>
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className="mb-6 w-full rounded-full bg-foreground py-[17px] text-[15px] font-bold text-primary-foreground transition-all hover:scale-[1.02] hover:shadow-[0_8px_30px_rgba(243,243,243,0.18)] disabled:opacity-60"
-        >
-          {isPending ? "در حال ارسال..." : "دریافت کد"}
+        {error && (
+          <p className="feedback-error mb-4 rounded-xl px-4 py-3 text-xs leading-6" role="alert">
+            {error instanceof Error && error.message ? error.message : t("loginGenericError")}
+          </p>
+        )}
+
+        <button type="submit" disabled={isPending} className="btn-primary mb-5 w-full py-3.5">
+          {isPending ? t("loginSubmitting") : t("loginSubmit")}
         </button>
       </form>
 
-      <p className="text-center text-[13px] leading-[1.8] text-muted-foreground">
-        با ادامه، شرایط استفاده و حریم خصوصی آداجیو را می‌پذیری.
-      </p>
+      <p className="text-center text-xs leading-6 text-ink-secondary">{t("loginTermsNote")}</p>
     </div>
   );
 }

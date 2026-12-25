@@ -3,7 +3,11 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 import QuickAddToCart from "@/components/ProductCard/QuickAddToCart";
 import { AppStateProvider } from "@/lib/app-state";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { getMessages } from "@/lib/i18n/messages";
 import type { Product, ProductVariant } from "@/types/products";
+
+const messages = getMessages("fa");
 
 const { mutateMock, mutationState, refreshMock } = vi.hoisted(() => ({
   mutateMock: vi.fn(),
@@ -77,12 +81,14 @@ function makeProduct(variants: ProductVariant[]): Product {
 
 function renderQuickAdd(product: Product, onParentClick?: () => void) {
   return render(
-    <AppStateProvider>
-      {/* Simulates the surrounding product card link. */}
-      <a href={`/store/products/${product.slug}`} onClick={onParentClick}>
-        <QuickAddToCart product={product} />
-      </a>
-    </AppStateProvider>,
+    <LocaleProvider locale="fa" messages={getMessages("fa")}>
+      <AppStateProvider>
+        {/* Simulates the surrounding product card link. */}
+        <a href={`/store/products/${product.slug}`} onClick={onParentClick}>
+          <QuickAddToCart product={product} />
+        </a>
+      </AppStateProvider>
+    </LocaleProvider>,
   );
 }
 
@@ -107,7 +113,7 @@ describe("QuickAddToCart", () => {
       sku: "SKU-ONLY",
       quantity: 1,
     });
-    expect(screen.queryByText("انتخاب سایز")).not.toBeInTheDocument();
+    expect(screen.queryByText(messages.productQuickAddSizeTitle)).not.toBeInTheDocument();
   });
 
   it("opens the size sheet for multi-variant products and adds the picked SKU", () => {
@@ -124,11 +130,11 @@ describe("QuickAddToCart", () => {
     );
 
     expect(mutateMock).not.toHaveBeenCalled();
-    expect(screen.getByText("انتخاب سایز")).toBeInTheDocument();
+    expect(screen.getByText(messages.productQuickAddSizeTitle)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "افزودن سایز XL به سبد خرید",
+        name: messages.productQuickAddSizeAria.replace("{option}", "XL"),
       }),
     );
 
@@ -168,13 +174,13 @@ describe("QuickAddToCart", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "XL - ناموجود",
+        name: messages.productQuickAddUnavailableAria.replace("{option}", "XL"),
       }),
     ).toBeDisabled();
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "XL - ناموجود",
+        name: messages.productQuickAddUnavailableAria.replace("{option}", "XL"),
       }),
     );
     expect(mutateMock).not.toHaveBeenCalled();

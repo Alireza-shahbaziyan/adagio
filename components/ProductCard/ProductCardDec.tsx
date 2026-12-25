@@ -1,28 +1,38 @@
-import { ProductVariant } from "@/types/products";
-import { formatPrice } from "@/lib/utils";
+"use client";
+
+import { useI18n } from "@/lib/i18n/client";
+import { formatBackendAmount, parseBackendAmount } from "@/lib/price";
+import type { ProductVariant } from "@/types/products";
+import { isVariantInStock } from "@/utils/variant";
+
 function ProductCardDec({
   title,
-  isvalid,
   variant,
 }: {
-  isvalid: boolean;
   title: string;
   variant: ProductVariant[];
 }) {
-  
+  const { locale, t } = useI18n();
+  const hasStock = variant.some(isVariantInStock);
+  const pricedVariant =
+    variant.find((item) => isVariantInStock(item) && parseBackendAmount(item.price) !== null) ??
+    variant.find((item) => parseBackendAmount(item.price) !== null);
+  const price = formatBackendAmount(pricedVariant?.price, locale);
+
   return (
-    <div className="min-w-0 px-1 py-5 min-h-32">
-      <p className="mb-1 text-foreground text-lg font-semibold break-words whitespace-normal [overflow-wrap:anywhere]">
+    <div className="min-w-0 p-4 pt-3">
+      <p className="mb-2 break-words text-[17px] font-bold leading-7 text-card-foreground [overflow-wrap:anywhere]">
         {title}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <p className="text-muted-foreground text-sm py-2 px-3 ">
-          {isvalid ? "قیمت از" : "ناموجود"}
-        </p>
-        {isvalid && variant[0].price && (
-          <p className="text-muted-foreground text-base break-words">
-            {formatPrice(variant[0].price)}
-          </p>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+        {!hasStock ? (
+          <span className="text-ink-secondary">{t("productOutOfStock")}</span>
+        ) : !price ? (
+          <span className="text-ink-secondary">{t("priceUnavailable")}</span>
+        ) : (
+          <span className="font-semibold text-card-foreground">
+            {t("productFromPrice", { price })}
+          </span>
         )}
       </div>
     </div>

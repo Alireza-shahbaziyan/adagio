@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
@@ -20,7 +21,7 @@ export async function POST(
       body.gateway_id <= 0
     ) {
       return NextResponse.json(
-        { detail: "درگاه پرداخت نامعتبر است" },
+        { detail: apiFallback(req, "invalid") },
         { status: 400 },
       );
     }
@@ -83,7 +84,7 @@ export async function POST(
     
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error initiating payment" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

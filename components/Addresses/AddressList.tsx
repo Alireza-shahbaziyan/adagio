@@ -1,7 +1,9 @@
 "use client";
 
 import { Plus } from "lucide-react";
+
 import AddressCard from "@/components/Addresses/AddressCard";
+import { useI18n } from "@/lib/i18n/client";
 import type { Address } from "@/types/address";
 
 export default function AddressList({
@@ -17,6 +19,8 @@ export default function AddressList({
   onCardClick: (address: Address) => void;
   onAddClick: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {addresses.map((address) => (
@@ -32,10 +36,10 @@ export default function AddressList({
       <button
         type="button"
         onClick={onAddClick}
-        className="flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-[20px] border border-dashed border-white/20 p-5 text-sm text-muted-foreground transition-colors hover:border-white/40 hover:text-foreground"
+        className="flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-card/60 p-5 text-sm font-medium text-ink-secondary transition-colors hover:border-action hover:text-ink"
       >
-        <Plus size={20} />
-        افزودن آدرس
+        <Plus size={20} aria-hidden="true" />
+        {t("addressAdd")}
       </button>
     </div>
   );

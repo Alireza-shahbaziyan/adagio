@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { clientFallbackMessage } from "@/lib/api-client";
 import type {  CityResponse, ProvinceResponse } from "@/types/location";
 import { queryKeys } from "@/lib/queryKeys";
 import { useMe } from "@/hooks/useMe";
@@ -10,7 +11,7 @@ async function locationRequest<T>(path: string): Promise<T> {
 
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new Error(data?.detail || "درخواست اطلاعات مکانی ناموفق بود");
+    throw new Error(data?.detail || clientFallbackMessage());
   }
 
   return res.json();

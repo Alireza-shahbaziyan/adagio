@@ -2,68 +2,76 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Heart } from "lucide-react";
+
 import { useWishlistToggle } from "@/lib/wishlist";
-import { HeartIcon } from "@/components/icons";
-import { Product } from "@/types/products";
+import { useI18n } from "@/lib/i18n/client";
+import type { Product } from "@/types/products";
 import ProductCardDec from "./ProductCardDec";
 import QuickAddToCart from "./QuickAddToCart";
-import checkAvailable from "@/utils/availbleProduct";
 
 export default function ProductCard({
   product,
-
   priority = false,
 }: {
   product: Product;
   interactive?: boolean;
   priority?: boolean;
 }) {
-  const { isWishlisted: wishlisted, toggle: toggleWishlist } =
-    useWishlistToggle(product.slug, product.title);
-
+  const { t, href } = useI18n();
+  const { isWishlisted, toggle: toggleWishlist, isPending } = useWishlistToggle(
+    product.slug,
+    product.title,
+  );
 
   if (!product) return null;
-  const image = product?.images?.[0]?.image || "/placeholder.jpg";
-  const imageAlt = product?.images?.[0]?.alt_text || "Image.jpg";
-  // console.log(product?.variants[0].size_name)
 
-  const invalidProduct = !checkAvailable(product?.variants);
-  
+  const image = product.images?.find((item) => item.is_primary)?.image ?? product.images?.[0]?.image ?? null;
+  const imageAlt =
+    product.images?.[0]?.alt_text?.trim() || product.title || t("productImageFallbackAlt");
+  const productHref = href(`/products/${product.slug}`);
+
   return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="block overflow-hidden rounded-[20px] bg-card hover:bg-zinc-800"
-    >
-      <div className="relative aspect-4/5 overflow-hidden bg-[#111111]">
-        <Image
-          src={image}
-          alt={imageAlt}
-          fill
-          sizes="(max-width: 768px) 90vw, 320px"
-          priority={priority}
-          className="object-cover scale(1.06) transition-transform duration-500 ease-[cubic-bezier(.16,.8,.24,1)]"
-   
-        />
-       
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleWishlist();
-            }}
-            aria-label="افزودن به علاقه‌مندی‌ها"
-            className="absolute top-3.5 left-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-foreground backdrop-blur-md"
-          >
-            <HeartIcon size={16} filled={wishlisted} />
-          </button>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line-subtle bg-card text-card-foreground transition-colors hover:border-line">
+      <div className="relative aspect-[4/5] overflow-hidden bg-background">
+        <Link href={productHref} className="absolute inset-0 block" aria-label={product.title}>
+          {image ? (
+            <Image
+              src={image}
+              alt={imageAlt}
+              fill
+              sizes="(max-width: 768px) 90vw, (max-width: 1280px) 45vw, 25vw"
+              priority={priority}
+              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-ink-secondary">
+              {t("productImageFallbackAlt")}
+            </div>
+          )}
+        </Link>
 
-          <QuickAddToCart product={product} />
-        </div>
-      <ProductCardDec
-        variant={product.variants}
-        isvalid={invalidProduct}
-        title={product.title ?? "نامی ثبت نشده"}
-      />
-    </Link>
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleWishlist();
+          }}
+          aria-label={isWishlisted ? t("productWishlistRemoveAria") : t("productWishlistAddAria")}
+          aria-pressed={isWishlisted}
+          className="absolute start-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line-subtle bg-card/90 text-ink backdrop-blur-md transition-colors hover:border-line disabled:opacity-60"
+        >
+          <Heart size={17} aria-hidden="true" fill={isWishlisted ? "currentColor" : "none"} />
+        </button>
+
+        <QuickAddToCart product={product} />
+      </div>
+
+      <Link href={productHref} className="block flex-1">
+        <ProductCardDec variant={product.variants} title={product.title} />
+      </Link>
+    </article>
   );
 }

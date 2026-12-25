@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
@@ -20,7 +21,7 @@ export async function PATCH(
       body.address_id <= 0
     ) {
       return NextResponse.json(
-        { detail: "آدرس نامعتبر است" },
+        { detail: apiFallback(req, "invalid") },
         { status: 400 },
       );
     }
@@ -42,7 +43,7 @@ export async function PATCH(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "بروزرسانی آدرس ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -53,7 +54,7 @@ export async function PATCH(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error updating order address" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

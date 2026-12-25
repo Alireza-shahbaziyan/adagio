@@ -1,4 +1,5 @@
 import { backend } from "@/utils/getURL";
+import { apiFallback } from "@/lib/api-fallback";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 import { NextRequest, NextResponse } from "next/server";
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
       data = JSON.parse(rawText);
     } catch {
       return NextResponse.json(
-        { detail: "سرور با خطا مواجه شد. لطفاً بعداً دوباره تلاش کن." },
+        { detail: apiFallback(req, "server") },
         { status: 502 },
       );
     }
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error in send verify OTP" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

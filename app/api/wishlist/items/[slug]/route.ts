@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
+import { withBackendLang } from "@/lib/backend-lang";
 import { buildProxyHeaders } from "@/lib/backend-client";
 import { forwardSetCookie } from "@/utils/forwardSetCookie";
 
@@ -17,7 +19,7 @@ export async function DELETE(
 
     if (!proxy.ok) return proxy.response;
 
-    const res = await fetch(`${backend}/api/wishlist/items/${slug}/`, {
+    const res = await fetch(`${backend}${withBackendLang(req, `/api/wishlist/items/${slug}/`)}`, {
       method: "DELETE",
       headers: proxy.headers,
       cache: "no-store",
@@ -27,7 +29,7 @@ export async function DELETE(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "حذف از علاقه‌مندی‌ها ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -38,7 +40,7 @@ export async function DELETE(
     return response;
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error removing wishlist item" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

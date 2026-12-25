@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backend } from "@/utils/getURL";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function GET(
 
     if (!res.ok) {
       return NextResponse.json(
-        data ?? { detail: "دریافت لیست شهرها ناموفق بود" },
+        data ?? { detail: apiFallback(req, "generic") },
         { status: res.status },
       );
     }
@@ -29,7 +30,7 @@ export async function GET(
     return NextResponse.json(data, { status: 200 });
   } catch {
     return NextResponse.json(
-      { detail: "Internal Server Error | Error in get cities" },
+      { detail: apiFallback(req, "server") },
       { status: 500 },
     );
   }

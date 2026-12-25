@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { apiFallback } from "@/lib/api-fallback";
 import { backendFetch } from "@/lib/backend-client";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,6 @@ export async function POST(
 
   return backendFetch(req, `/api/orders/${token}/cancel/`, {
     method: "POST",
-    fallbackDetail: "لغو سفارش ناموفق بود",
+    fallbackDetail: apiFallback(req, "generic"),
   });
 }

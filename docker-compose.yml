@@ -1,5 +1,5 @@
 services:
-  adagio-front:
+  jolfa-front:
     build:
       context: .
       dockerfile: Dockerfile
@@ -7,14 +7,18 @@ services:
         NEXT_PUBLIC_BACKEND_BASE_URL: ${NEXT_PUBLIC_BACKEND_BASE_URL}
         NEXT_PUBLIC_FRONTEND_BASE_URL: ${NEXT_PUBLIC_FRONTEND_BASE_URL}
         NEXT_PUBLIC_REFERER: ${NEXT_PUBLIC_REFERER}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
 
-    container_name: adagio-front
+    container_name: jolfa-front
 
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_BACKEND_BASE_URL: ${NEXT_PUBLIC_BACKEND_BASE_URL}
       NEXT_PUBLIC_FRONTEND_BASE_URL: ${NEXT_PUBLIC_FRONTEND_BASE_URL}
       NEXT_PUBLIC_REFERER: ${NEXT_PUBLIC_REFERER}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+      # Required at runtime for POST /api/revalidate (server-only secret).
+      SEO_REVALIDATE_SECRET: ${SEO_REVALIDATE_SECRET}
 
     ports:
       - "3000:3000"
@@ -22,7 +26,7 @@ services:
     restart: unless-stopped
 
     networks:
-      - adagio-network
+      - jolfa-network
 
 networks:
-  adagio-network:
+  jolfa-network:

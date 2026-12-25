@@ -1,4 +1,4 @@
-const SAFE_REDIRECT_ORIGIN = "https://adagio.local";
+const SAFE_REDIRECT_ORIGIN = "https://jolfa.local";
 
 /**
  * Returns a same-origin relative path from a `next` query parameter.

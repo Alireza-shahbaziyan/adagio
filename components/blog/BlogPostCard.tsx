@@ -1,9 +1,13 @@
-import { Post } from "@/types/posts";
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 import { getPostCategoryLabel } from "@/lib/blog";
-import { toGregorianIso } from "@/lib/seo/dates";
-import { formatDate } from "./formatDate";
+import { useI18n } from "@/lib/i18n/client";
+import type { Post } from "@/types/posts";
+import { toDateTimeAttribute } from "./formatDate";
 
 export default function BlogPostCard({
   post,
@@ -12,94 +16,58 @@ export default function BlogPostCard({
   post: Post;
   featured?: boolean;
 }) {
-  const categoryLabel = getPostCategoryLabel({
-    category: post.category,
-  });
+  const { t, href, formatDate, formatNumber } = useI18n();
+  const categoryLabel = getPostCategoryLabel({ category: post.category });
 
   return (
     <article className="group h-full">
       <Link
-        href={`/blog/${post.slug}`}
-        className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-500 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_16px_48px_rgba(0,0,0,0.35)]"
+        href={href(`/blog/${post.slug}`)}
+        className="flex h-full flex-col overflow-hidden rounded-2xl border border-line-subtle bg-card text-card-foreground transition-colors hover:border-line"
       >
-        {/* Featured image */}
-        <div className="relative aspect-16/10 overflow-hidden bg-muted">
+        <div className="relative aspect-[16/10] overflow-hidden bg-background">
           {post.featured_image ? (
             <Image
               src={post.featured_image}
               alt={post.title}
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover grayscale-0 md:grayscale transition-transform duration-700 ease-out group-hover:scale-105 group-hover:grayscale-0"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-linear-to-br from-white/8 via-transparent to-transparent"
-            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,var(--line-subtle),transparent_60%)]" />
           )}
 
-          {/* Image Overlay */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-70"
-          />
-
-          {/* Category */}
-          {categoryLabel && (
-            <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-medium text-white backdrop-blur-md">
+          {categoryLabel ? (
+            <span className="absolute start-3 top-3 rounded-full border border-line-subtle bg-card/90 px-3 py-1 text-xs font-medium text-ink backdrop-blur-md">
               {categoryLabel}
             </span>
-          )}
-
-          {featured && (
-            <span className="absolute left-4 top-4 rounded-full border border-white/25 bg-white/90 px-3 py-1 text-xs font-bold text-black backdrop-blur-md">
-              ویژه
+          ) : null}
+          {featured ? (
+            <span className="absolute end-3 top-3 rounded-full bg-action px-3 py-1 text-xs font-bold text-action-foreground">
+              {t("blogFeaturedBadge")}
             </span>
-          )}
+          ) : null}
         </div>
 
-        {/* Content */}
         <div className="flex flex-1 flex-col p-5 md:p-6">
-          <div className="mb-4 flex items-center gap-3 text-xs text-muted-foreground">
-            <time dateTime={toGregorianIso(post.published_at) ?? undefined}>
-              {formatDate(post.published_at)}
-            </time>
-
-            <span
-              aria-hidden="true"
-              className="h-1 w-1 rounded-full bg-muted-foreground/50"
-            />
-
-            <span>
-              {post.view_count.toLocaleString("fa-IR")} بازدید
-            </span>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+            <time dateTime={toDateTimeAttribute(post.published_at)}>{formatDate(post.published_at)}</time>
+            <span aria-hidden="true">/</span>
+            <span>{t("blogViews", { count: formatNumber(post.view_count) })}</span>
           </div>
 
-          <h2 className="mb-3 line-clamp-2 text-lg font-bold leading-[1.7] text-foreground transition-colors duration-300 group-hover:text-white md:text-xl">
+          <h2 className="mb-3 line-clamp-2 text-lg font-bold leading-8 text-card-foreground md:text-xl">
             {post.title}
           </h2>
 
-          {post.excerpt && (
-            <p className="line-clamp-3 text-sm leading-loose text-muted-foreground md:text-[15px]">
-              {post.excerpt}
-            </p>
-          )}
+          {post.excerpt ? (
+            <p className="line-clamp-3 text-sm leading-7 text-ink-secondary">{post.excerpt}</p>
+          ) : null}
 
-          {/* Read More */}
-          <div className="mt-auto pt-6">
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-              <span className="text-xs font-medium text-muted-foreground transition-colors duration-300 group-hover:text-foreground">
-                مطالعه مقاله
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="text-lg text-muted-foreground transition-transform duration-300 group-hover:-translate-x-1"
-              >
-                ←
-              </span>
-            </div>
+          <div className="mt-auto flex items-center justify-between border-t border-line-subtle pt-4 text-xs font-medium text-ink-secondary">
+            <span>{t("blogReadMore")}</span>
+            <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
           </div>
         </div>
       </Link>
