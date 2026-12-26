@@ -23,7 +23,7 @@ import { BLOG_PATH, blogPostPath, normalizeCanonicalPath } from "@/lib/seo/site"
 import { toGregorianIso } from "@/lib/seo/dates";
 import type { PostDetail } from "@/types/posts";
 
-export const revalidate = 300;
+export const revalidate = 3000;
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;

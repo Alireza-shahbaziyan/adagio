@@ -15,11 +15,11 @@ export default function HomePromoBanner({ locale }: { locale: Locale }) {
     <section className="relative overflow-hidden bg-brand-navy text-white">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -start-20 -top-24 h-72 w-72 rounded-full bg-brand-oxblood/80 blur-2xl"
+        className="pointer-events-none absolute -start-20 -top-24 h-72 w-72 rounded-full bg-brand-orange/80 blur-2xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 end-1/3 h-56 w-56 rounded-full border-[22px] border-brand-copper/30"
+        className="pointer-events-none absolute -bottom-20 end-1/3 h-56 w-56 rounded-full border-[22px] border-brand-orange/30"
       />
       <div
         aria-hidden="true"
@@ -55,9 +55,9 @@ export default function HomePromoBanner({ locale }: { locale: Locale }) {
         <div className="relative mx-auto w-full max-w-xl">
           <div
             aria-hidden="true"
-            className="absolute -inset-3 -rotate-2 rounded-[2rem] border border-brand-copper/30"
+            className="absolute -inset-3 -rotate-2 rounded-[2rem] border border-brand-orange/30"
           />
-          <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] border border-white/15 bg-brand-oxblood shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] border border-white/15 bg-brand-orange-active shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
             <Image
               src={BRAND.heroImagePath}
               alt={t("whPromoImageAlt")}
@@ -67,7 +67,7 @@ export default function HomePromoBanner({ locale }: { locale: Locale }) {
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-brand-oxblood/45 via-transparent to-brand-copper/10"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-brand-orange/45 via-transparent to-brand-orange-light/10"
             />
           </div>
         </div>

@@ -6,16 +6,16 @@ This contract locks the approved brand palette and the user-approved Light/Dark 
 
 ## 1. Approved complete brand palette (8 colors)
 
-| Color | HEX |
-|---|---|
-| Navy | `#08063A` |
-| Orange | `#C44900` |
-| Burgundy | `#43031F` |
-| White | `#FFFFFF` |
-| Green | `#183A37` |
-| Cream | `#EFD6AC` |
-| Turquoise Blue | `#ABE6DF` |
-| Black | `#000000` |
+| Color          | HEX        |
+| -------------- | ---------- |
+| Navy           | `#08063A`  |
+| Orange         | `#C44900` |
+| Burgundy       | `#43031F`  |
+| White          | `#FFFFFF`  |
+| Green          | `#183A37`  |
+| Cream          | `#EFD6AC`  |
+| Turquoise Blue | `#ABE6DF`  |
+| Black          | `#000000`  |
 
 Black `#000000` is approved (UQ-016 resolved). No incomplete/substituted values.
 
@@ -23,32 +23,32 @@ Black `#000000` is approved (UQ-016 resolved). No incomplete/substituted values.
 
 Separate Light and Dark token sets; **not simple inversion**. Required role coverage: page backgrounds, surfaces, elevated surfaces, primary/secondary text, borders/divider, primary actions (rest/hover/active/disabled), secondary actions (rest/hover/active), links (default/hover/active/visited), focus indicators, disabled states, feedback states (success/warning/error/info), and component coverage (navigation, product cards, forms, dialogs, footer).
 
-| Semantic token | Light | Dark |
-|---|---|---|
-| `page-background` | Cream `#EFD6AC` | Navy `#08063A` |
-| `surface` (cards, nav, footer, form fields) | White `#FFFFFF` | Black `#000000` |
-| `surface-elevated` (dialogs, menus, popovers) | White `#FFFFFF` + Orange `#C44900` border | Burgundy `#43031F` + Cream `#EFD6AC` border |
-| `text-primary` | Navy `#08063A` | Cream `#EFD6AC` |
-| `text-secondary` | Burgundy `#43031F` | Turquoise Blue `#ABE6DF` |
-| `border` / `divider-strong` | Orange `#C44900` | Cream `#EFD6AC` |
-| `border-subtle` / `divider-subtle` | Navy `#08063A` at 14% alpha (`rgba(8, 6, 58, 0.14)`), approx. `#DCDCE3` on White / `#CFB99C` on Cream | Cream `#EFD6AC` at 16% alpha (`rgba(239, 214, 172, 0.16)`), approx. `#26221C` on Black / `#2D274C` on Navy |
-| `action-primary` rest | Orange `#C44900` bg / White `#FFFFFF` text | Orange `#C44900` bg / White `#FFFFFF` text |
-| `action-primary` hover | Burgundy `#43031F` bg / White `#FFFFFF` text | Cream `#EFD6AC` bg / Navy `#08063A` text |
-| `action-primary` active | Navy `#08063A` bg / White `#FFFFFF` text | Turquoise Blue `#ABE6DF` bg / Navy `#08063A` text |
-| `action-primary` disabled (surface/text/border) | Navy 10% over White ≈ `#E6E6EB`; text Navy 65% over White ≈ `#5E5D7F`; border Navy 55% over White ≈ `#777693` | Cream 12% over Black ≈ `#1D1A15`; text Cream 65% over Black ≈ `#9B8B70`; border Cream 55% over Black ≈ `#83765F` |
-| `action-secondary` rest | White `#FFFFFF` bg / Navy `#08063A` text / Orange `#C44900` border | Black `#000000` bg / Cream `#EFD6AC` text / Cream `#EFD6AC` border |
-| `action-secondary` hover | Cream `#EFD6AC` bg / Navy `#08063A` text / Burgundy `#43031F` border | Burgundy `#43031F` bg / Cream `#EFD6AC` text / Cream `#EFD6AC` border |
-| `action-secondary` active | Navy `#08063A` bg / White `#FFFFFF` text / Navy border | Cream `#EFD6AC` bg / Navy `#08063A` text / Cream border |
-| `link` default | Burgundy `#43031F` | Turquoise Blue `#ABE6DF` |
-| `link` hover | Navy `#08063A` + underline | White `#FFFFFF` + underline |
-| `link` active | Green `#183A37` | Cream `#EFD6AC` |
-| `link` visited | Green `#183A37` + dotted underline | Cream `#EFD6AC` + dotted underline |
-| `focus-ring` (2px outer + 2px inner contrast gap) | Outer Navy `#08063A` + inner White `#FFFFFF` | Outer Turquoise Blue `#ABE6DF` + inner Black `#000000` |
-| `feedback-success` | Green `#183A37` surface / White `#FFFFFF` text | Green `#183A37` surface / Cream `#EFD6AC` text / Turquoise Blue `#ABE6DF` border |
-| `feedback-warning` | Orange `#C44900` surface / White `#FFFFFF` text | Orange `#C44900` surface / White `#FFFFFF` text |
-| `feedback-error` | Burgundy `#43031F` surface / White `#FFFFFF` text | Burgundy `#43031F` surface / Cream `#EFD6AC` text / Orange `#C44900` border |
-| `feedback-info` | Turquoise Blue `#ABE6DF` surface / Navy `#08063A` text / Navy `#08063A` border | Turquoise Blue `#ABE6DF` surface / Navy `#08063A` text / no border required |
-| `scrim` / overlay | Black `#000000` at 60% alpha (`rgba(0, 0, 0, 0.6)`) | Black `#000000` at 60% alpha (`rgba(0, 0, 0, 0.6)`) |
+| Semantic token                                    | Light                                                                                                         | Dark                                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `page-background`                                 | Cream `#EFD6AC`                                                                                               | Navy `#08063A`                                                                                                   |
+| `surface` (cards, nav, footer, form fields)       | White `#FFFFFF`                                                                                               | Black `#000000`                                                                                                  |
+| `surface-elevated` (dialogs, menus, popovers)     | White `#FFFFFF` + Orange `#C44900` border                                                                    | Burgundy `#43031F` + Cream `#EFD6AC` border                                                                      |
+| `text-primary`                                    | Navy `#08063A`                                                                                                | Cream `#EFD6AC`                                                                                                  |
+| `text-secondary`                                  | Burgundy `#43031F`                                                                                            | Turquoise Blue `#ABE6DF`                                                                                         |
+| `border` / `divider-strong`                       | Orange `#C44900`                                                                                             | Cream `#EFD6AC`                                                                                                  |
+| `border-subtle` / `divider-subtle`                | Navy `#08063A` at 14% alpha (`rgba(8, 6, 58, 0.14)`), approx. `#DCDCE3` on White / `#CFB99C` on Cream         | Cream `#EFD6AC` at 16% alpha (`rgba(239, 214, 172, 0.16)`), approx. `#26221C` on Black / `#2D274C` on Navy       |
+| `action-primary` rest                             | Orange `#C44900` bg / White `#FFFFFF` text                                                                   | Orange `#C44900` bg / White `#FFFFFF` text                                                                      |
+| `action-primary` hover                            | Burgundy `#43031F` bg / White `#FFFFFF` text                                                                  | Cream `#EFD6AC` bg / Navy `#08063A` text                                                                         |
+| `action-primary` active                           | Navy `#08063A` bg / White `#FFFFFF` text                                                                      | Turquoise Blue `#ABE6DF` bg / Navy `#08063A` text                                                                |
+| `action-primary` disabled (surface/text/border)   | Navy 10% over White ≈ `#E6E6EB`; text Navy 65% over White ≈ `#5E5D7F`; border Navy 55% over White ≈ `#777693` | Cream 12% over Black ≈ `#1D1A15`; text Cream 65% over Black ≈ `#9B8B70`; border Cream 55% over Black ≈ `#83765F` |
+| `action-secondary` rest                           | White `#FFFFFF` bg / Navy `#08063A` text / Orange `#C44900` border                                           | Black `#000000` bg / Cream `#EFD6AC` text / Cream `#EFD6AC` border                                               |
+| `action-secondary` hover                          | Cream `#EFD6AC` bg / Navy `#08063A` text / Burgundy `#43031F` border                                          | Burgundy `#43031F` bg / Cream `#EFD6AC` text / Cream `#EFD6AC` border                                            |
+| `action-secondary` active                         | Navy `#08063A` bg / White `#FFFFFF` text / Navy border                                                        | Cream `#EFD6AC` bg / Navy `#08063A` text / Cream border                                                          |
+| `link` default                                    | Burgundy `#43031F`                                                                                            | Turquoise Blue `#ABE6DF`                                                                                         |
+| `link` hover                                      | Navy `#08063A` + underline                                                                                    | White `#FFFFFF` + underline                                                                                      |
+| `link` active                                     | Green `#183A37`                                                                                               | Cream `#EFD6AC`                                                                                                  |
+| `link` visited                                    | Green `#183A37` + dotted underline                                                                            | Cream `#EFD6AC` + dotted underline                                                                               |
+| `focus-ring` (2px outer + 2px inner contrast gap) | Outer Navy `#08063A` + inner White `#FFFFFF`                                                                  | Outer Turquoise Blue `#ABE6DF` + inner Black `#000000`                                                           |
+| `feedback-success`                                | Green `#183A37` surface / White `#FFFFFF` text                                                                | Green `#183A37` surface / Cream `#EFD6AC` text / Turquoise Blue `#ABE6DF` border                                 |
+| `feedback-warning`                                | Orange `#C44900` surface / White `#FFFFFF` text                                                              | Orange `#C44900` surface / White `#FFFFFF` text                                                                 |
+| `feedback-error`                                  | Burgundy `#43031F` surface / White `#FFFFFF` text                                                             | Burgundy `#43031F` surface / Cream `#EFD6AC` text / Orange `#C44900` border                                     |
+| `feedback-info`                                   | Turquoise Blue `#ABE6DF` surface / Navy `#08063A` text / Navy `#08063A` border                                | Turquoise Blue `#ABE6DF` surface / Navy `#08063A` text / no border required                                      |
+| `scrim` / overlay                                 | Black `#000000` at 60% alpha (`rgba(0, 0, 0, 0.6)`)                                                           | Black `#000000` at 60% alpha (`rgba(0, 0, 0, 0.6)`)                                                              |
 
 **Proposed derived alpha tokens (must remain exactly as recorded)**: `border-subtle`, disabled surface/text/border, `scrim`; no new brand hues. If implementation identifies a missing neutral token, record a proposal requiring approval rather than adding a new brand color.
 

@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/lib/cart";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import {
+  formatCartItemLineTotal,
+  formatCartItemPrice,
+  formatCartTotal,
+} from "@/lib/price";
 
 function CartSkeleton() {
   return (
@@ -29,7 +33,7 @@ export default function CartSection() {
   const { data: cart, isLoading, isError, refetch } = useCart();
 
   const items = cart?.items ?? [];
-  const total = formatBackendAmount(cart?.total_price, locale);
+  const total = formatCartTotal(cart, locale);
 
   return (
     <section aria-labelledby="profile-cart-title" className="mt-8">
@@ -84,11 +88,8 @@ export default function CartSection() {
           <>
             <ul className="flex flex-col gap-3">
               {items.map((item) => {
-                const unitPrice = formatBackendAmount(item.price, locale);
-                const lineSubtotal = formatBackendAmount(
-                  item.price !== null ? item.price * item.quantity : null,
-                  locale,
-                );
+                const unitPrice = formatCartItemPrice(item, locale);
+                const lineSubtotal = formatCartItemLineTotal(item, locale);
                 return (
                   <li
                     key={item.sku}

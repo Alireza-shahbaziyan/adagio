@@ -1,7 +1,7 @@
 "use client";
 
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount, parseBackendAmount } from "@/lib/price";
+import { formatVariantPrice, variantHasDisplayPrice } from "@/lib/price";
 import type { ProductVariant } from "@/types/products";
 import { isVariantInStock } from "@/utils/variant";
 
@@ -15,9 +15,9 @@ function ProductCardDec({
   const { locale, t } = useI18n();
   const hasStock = variant.some(isVariantInStock);
   const pricedVariant =
-    variant.find((item) => isVariantInStock(item) && parseBackendAmount(item.price) !== null) ??
-    variant.find((item) => parseBackendAmount(item.price) !== null);
-  const price = formatBackendAmount(pricedVariant?.price, locale);
+    variant.find((item) => isVariantInStock(item) && variantHasDisplayPrice(item, locale)) ??
+    variant.find((item) => variantHasDisplayPrice(item, locale));
+  const price = formatVariantPrice(pricedVariant, locale);
 
   return (
     <div className="min-w-0 p-4 pt-3">

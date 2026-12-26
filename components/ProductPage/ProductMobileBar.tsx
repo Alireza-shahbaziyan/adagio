@@ -3,7 +3,7 @@
 import { Heart, ShoppingBag } from "lucide-react";
 
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import { formatVariantPrice } from "@/lib/price";
 import type { ProductVariant } from "@/types/products";
 
 export default function ProductMobileBar({
@@ -26,7 +26,7 @@ export default function ProductMobileBar({
   onAddToCart: () => void;
 }) {
   const { locale, t } = useI18n();
-  const price = formatBackendAmount(selectedVariant?.price, locale);
+  const price = formatVariantPrice(selectedVariant, locale);
 
   return (
     <div

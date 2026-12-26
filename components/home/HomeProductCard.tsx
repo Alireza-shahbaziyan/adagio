@@ -23,7 +23,12 @@ import {
   getVariantWeightLabel,
   selectDisplayVariant,
 } from "@/lib/home-product";
-import { formatBackendAmount, parseBackendAmount } from "@/lib/price";
+import {
+  formatBackendAmount,
+  formatVariantPrice,
+  getVariantPrice,
+  variantHasDisplayPrice,
+} from "@/lib/price";
 import { cn } from "@/lib/utils";
 import { useWishlistToggle } from "@/lib/wishlist";
 import type { Product } from "@/types/products";
@@ -59,11 +64,12 @@ export default function HomeProductCard({
 
   const variants = product.variants ?? [];
   const hasStock = variants.some(isVariantInStock);
-  const displayVariant = selectDisplayVariant(product);
+  const displayVariant = selectDisplayVariant(product, locale);
   const weightLabel = getVariantWeightLabel(displayVariant);
-  const price = formatBackendAmount(displayVariant?.price, locale);
+  const displayPriceValue = getVariantPrice(displayVariant, locale);
+  const price = formatBackendAmount(displayPriceValue, locale);
   const pricePerKilogramValue = getPricePerKilogram(
-    displayVariant?.price,
+    displayPriceValue,
     weightLabel,
   );
   const pricePerKilogram =
@@ -207,11 +213,11 @@ export default function HomeProductCard({
 
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {variants.map((variant) => {
-              const priced = parseBackendAmount(variant.price) !== null;
+              const priced = variantHasDisplayPrice(variant, locale);
               const purchasable = isVariantInStock(variant) && priced;
               const disabled = !purchasable || addPending;
               const optionLabel = variant.size_name || variant.size?.label || variant.sku;
-              const optionPrice = formatBackendAmount(variant.price, locale);
+              const optionPrice = formatVariantPrice(variant, locale);
 
               return (
                 <button

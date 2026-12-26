@@ -10,7 +10,6 @@ import {
   gofteh,
   manrope,
   nastaliq,
-  notoSansArabic,
   playfairDisplay,
   yekanBakhFontForFarsiChar,
 } from "../fonts/fontsConfig";
@@ -86,7 +85,6 @@ export default async function LocaleLayout({
         gofteh.variable,
         playfairDisplay.variable,
         dmSans.variable,
-        notoSansArabic.variable,
         manrope.variable,
       )}
     >

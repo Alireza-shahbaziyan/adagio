@@ -205,7 +205,7 @@ const fa = {
   blogMetaTitle: "مجله جلفا کافی",
   blogMetaDescription: "مقالات و نوشته‌های مجله جلفا کافی.",
   blogFeaturedTitle: "نوشته‌های ویژه",
-  blogFeaturedDesc: "مقاله‌هایی که در Backend به‌عنوان ویژه انتخاب شده‌اند.",
+  blogFeaturedDesc: "داغ ترین مقالات را در این جا بخوانید .",
   blogWeeklyTitle: "منتخب این هفته",
   blogWeeklyDesc: "مقاله‌های پربازدید این هفته.",
   blogLatestTitle: "جدیدترین نوشته‌ها",

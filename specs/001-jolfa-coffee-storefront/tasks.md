@@ -12,6 +12,7 @@ description: "Task list for Jolfa Coffee storefront rebrand"
 **Organization**: Tasks are grouped by user story from `spec.md` (US1–US8) after shared setup/foundation. Every task includes exact file paths and requirement/acceptance references. Tasks marked **BLOCKED** require product-owner/backend approval before final behavior/content is implemented; do not invent answers.
 
 **Format**: `[ID] [P?] [Story?] Description with file path and requirement references`
+
 - `[P]` = parallelizable (different files, no incomplete-task dependency)
 - `[US#]` = user story phase only
 - No `[Story]` in Setup, Foundational, or Polish phases
@@ -305,12 +306,14 @@ Task T041: Frontend fallback error normalization localization
 ## Implementation Strategy
 
 ### MVP First (User Story 1 Only)
+
 1. Complete Phase 1 Setup.
 2. Complete Phase 2 Foundational (blocks all stories).
 3. Complete Phase 3 US1 (catalog discovery MVP).
 4. Run catalog/query/component tests and quickstart catalog scenarios; deploy/demo after verification.
 
 ### Incremental Delivery
+
 1. Setup + Foundational → locale/theme/brand/security foundation ready.
 2. US1 Catalog → validate localized catalog/no Collections/theme-ready responsive.
 3. US2 Product detail → validate documented content/prices (gated UQ-003/UQ-004).
@@ -323,6 +326,7 @@ Task T041: Frontend fallback error normalization localization
 10. Polish → legacy purge, docs, full QA/build gates, unresolved-decision audit.
 
 ### Parallel Team Strategy
+
 - Team completes Setup + Foundational together.
 - After Foundational: US1 (catalog), US2 (product), US3 (localization/shell) can proceed in parallel with disjoint files; US8 preservation work can begin where files do not overlap.
 - US4 theme follows US3 shell edits; US5 responsive follows feature implementation; US6/US7 follow dictionaries/route foundations.

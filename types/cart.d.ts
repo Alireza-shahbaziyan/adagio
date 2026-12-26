@@ -9,6 +9,9 @@ export interface CartItem {
   size: string | null;
   price: number;
   compare_price: string | null;
+  /** USD equivalent returned by the backend for non-Persian locales. */
+  price_usd?: string | null;
+  compare_price_usd?: string | null;
 }
 
 export interface Cart {

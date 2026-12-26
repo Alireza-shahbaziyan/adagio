@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useMembership } from "@/hooks/useMembership";
 import { useOrders } from "@/lib/checkout";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import { formatOrderAmount } from "@/lib/price";
 import type { OrderStatus } from "@/types/checkout";
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -153,7 +153,7 @@ function OrdersInner() {
         <>
           <div className="flex flex-col gap-4">
             {orders.map((order) => {
-              const total = formatBackendAmount(order.total_amount, locale);
+              const total = formatOrderAmount(order.total_amount, locale);
               return (
                 <Link
                   key={order.token}

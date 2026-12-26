@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import { formatVariantPrice, getVariantPrice, parseBackendAmount } from "@/lib/price";
 import { queryKeys } from "@/lib/queryKeys";
 import type { ProductsResponse } from "@/types/products";
 
@@ -93,10 +93,10 @@ export default function SearchDialog({
               {results.map((product) => {
                 const image = product.images?.[0]?.image;
                 const priceValue =
-                  product.variants.find((variant) => variant.price !== null)?.price ??
-                  product.variants[0]?.price ??
-                  null;
-                const price = formatBackendAmount(priceValue, locale);
+                  product.variants.find(
+                    (variant) => parseBackendAmount(getVariantPrice(variant, locale)) !== null,
+                  ) ?? product.variants[0];
+                const price = formatVariantPrice(priceValue, locale);
 
                 return (
                   <CommandItem

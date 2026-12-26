@@ -11,7 +11,7 @@ import { useAppState } from "@/lib/app-state";
 import { ApiClientError } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/client";
 import { formatOrderItemOptions } from "@/lib/orders";
-import { formatBackendAmount } from "@/lib/price";
+import { formatOrderAmount } from "@/lib/price";
 import { findSelectedGateway, getSafePaymentRedirectUrl, isOrderExpired } from "@/utils/payment";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -138,10 +138,10 @@ export default function OrderCheckout({ token }: { token: string }) {
     });
   }
 
-  const subtotal = formatBackendAmount(order.subtotal_amount, locale);
-  const shipping = formatBackendAmount(order.shipping_amount, locale);
-  const discount = formatBackendAmount(order.discount_amount, locale);
-  const total = formatBackendAmount(order.total_amount, locale);
+  const subtotal = formatOrderAmount(order.subtotal_amount, locale);
+  const shipping = formatOrderAmount(order.shipping_amount, locale);
+  const discount = formatOrderAmount(order.discount_amount, locale);
+  const total = formatOrderAmount(order.total_amount, locale);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -261,7 +261,7 @@ export default function OrderCheckout({ token }: { token: string }) {
           <div className="flex flex-col gap-4">
             {order.items.map((item) => {
               const options = formatOrderItemOptions(item.options);
-              const lineTotal = formatBackendAmount(item.total_price, locale);
+              const lineTotal = formatOrderAmount(item.total_price, locale);
               return (
                 <div key={item.id} className="flex items-start justify-between gap-4 border-b border-line-subtle pb-4 last:border-0 last:pb-0">
                   <div className="flex min-w-0 items-start gap-3">

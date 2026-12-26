@@ -50,20 +50,41 @@ export async function getPostBySlug(
   slug: string,
   locale: Locale,
 ): Promise<PostDetail | null> {
-  try {
-    const res = await fetch(
-      `${backend}/api/blog/posts/${encodeURIComponent(slug)}/?lang=${locale}`,
-      {
-        next: {
-          revalidate: 300,
-          tags: ["posts", `post:${slug}`],
-        },
-      },
-    );
+  const decodedSlug = decodeBlogSlug(slug);
+  if (!decodedSlug) return null;
 
-    if (!res.ok) return null;
-    return res.json() as Promise<PostDetail>;
+  const res = await fetch(
+    `${backend}/api/blog/posts/${encodeURIComponent(decodedSlug)}/?lang=${locale}`,
+    {
+      next: {
+        revalidate: 300,
+        tags: ["posts", `post:${decodedSlug}`],
+      },
+    },
+  );
+
+  // Only a genuine backend 404 means the post does not exist. Transport and
+  // upstream failures must surface through the error boundary instead of
+  // turning valid posts into false 404 pages.
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`Failed to fetch post (${res.status})`);
+  }
+
+  return res.json() as Promise<PostDetail>;
+}
+
+/**
+ * Next.js dynamic route params arrive percent-encoded for non-ASCII slugs
+ * (for example Persian blog slugs). Decode once before re-encoding the slug
+ * for the backend request so it is never double-encoded.
+ */
+export function decodeBlogSlug(slug: string): string {
+  const trimmed = slug.trim();
+  if (!trimmed) return "";
+  try {
+    return decodeURIComponent(trimmed);
   } catch {
-    return null;
+    return trimmed;
   }
 }

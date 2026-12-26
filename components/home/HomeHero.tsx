@@ -132,9 +132,9 @@ export default function HomeHero({ locale }: { locale: Locale }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <div className="absolute -top-40 start-[-10%] h-[400px] w-[400px] rounded-full bg-brand-copper/[0.07] blur-[120px] dark:bg-brand-copper/[0.10]" />
+        <div className="absolute -top-40 start-[-10%] h-[400px] w-[400px] rounded-full bg-brand-orange/[0.07] blur-[120px] dark:bg-brand-orange/[0.10]" />
 
-        <div className="absolute -bottom-40 end-[-10%] h-[400px] w-[400px] rounded-full bg-brand-oxblood/[0.04] blur-[120px] dark:bg-brand-oxblood/[0.16]" />
+        <div className="absolute -bottom-40 end-[-10%] h-[400px] w-[400px] rounded-full bg-brand-orange-active/[0.04] blur-[120px] dark:bg-brand-orange/[0.16]" />
 
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-surface/40" />
       </div>
@@ -188,7 +188,7 @@ export default function HomeHero({ locale }: { locale: Locale }) {
             )}
           >
             <span className="h-[2px] w-12 bg-accent" />
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-copper" />
+            <span className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
           </motion.div>
 
           {/* Description */}
@@ -250,7 +250,7 @@ export default function HomeHero({ locale }: { locale: Locale }) {
               JOLFA COFFEE
             </span>
 
-            <span className="h-px w-8 bg-brand-copper" />
+            <span className="h-px w-8 bg-brand-orange" />
 
             <span className="text-[10px] tracking-[0.16em] text-text-muted">
               SPECIALTY COFFEE EXPERIENCE
@@ -268,7 +268,7 @@ export default function HomeHero({ locale }: { locale: Locale }) {
           {/* Hexagonal outer frame */}
           <div
             aria-hidden="true"
-            className="absolute inset-3 bg-gradient-to-br from-[#EFD6AC] via-[#C49A62] to-[#F5E5C5] shadow-[0_25px_70px_rgba(0,0,0,0.16)]"
+            className="absolute inset-3 bg-gradient-to-br from-brand-orange-light via-brand-orange to-brand-orange-active shadow-[0_25px_70px_rgba(0,0,0,0.16)]"
             style={{
               clipPath:
                 "polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)",
@@ -295,11 +295,11 @@ export default function HomeHero({ locale }: { locale: Locale }) {
             {/* Image overlays */}
             <div className="absolute inset-0 bg-gradient-to-t from-brand-obsidian/70 via-transparent to-brand-obsidian/15" />
 
-            <div className="absolute inset-0 bg-brand-copper/[0.04] mix-blend-multiply dark:bg-brand-oxblood/[0.12]" />
+            <div className="absolute inset-0 bg-brand-orange/[0.04] mix-blend-multiply dark:bg-brand-orange/[0.12]" />
 
             {/* Floating label */}
             <div className="absolute start-[18%] top-[15%] flex items-center gap-3 rounded-sm border border-white/20 bg-brand-obsidian/65 px-4 py-3 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#EFD6AC]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-orange-light" />
 
               <span className="text-[10px] font-medium tracking-[0.18em] text-white">
                 JOLFA ORIGINAL
@@ -354,10 +354,10 @@ export default function HomeHero({ locale }: { locale: Locale }) {
             </motion.div>
           ))}
 
-          {/* Decorative golden orbit */}
+          {/* Decorative orange orbit */}
           <motion.div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1 -z-10 rounded-full border border-brand-copper/20"
+            className="pointer-events-none absolute -inset-1 -z-10 rounded-full border border-brand-orange/20"
             animate={
               shouldReduceMotion
                 ? undefined
@@ -375,7 +375,7 @@ export default function HomeHero({ locale }: { locale: Locale }) {
       {/* Bottom separator */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand-copper/40 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-brand-orange/40 to-transparent"
       />
     </section>
   );

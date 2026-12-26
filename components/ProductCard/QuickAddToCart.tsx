@@ -10,7 +10,7 @@ import {
 import { ShoppingBag } from "lucide-react";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount, parseBackendAmount } from "@/lib/price";
+import { formatVariantPrice, variantHasDisplayPrice } from "@/lib/price";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/products";
 import { isVariantInStock } from "@/utils/variant";
@@ -81,11 +81,11 @@ export default function QuickAddToCart({ product }: { product: Product }) {
 
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {product.variants.map((variant) => {
-              const priced = parseBackendAmount(variant.price) !== null;
+              const priced = variantHasDisplayPrice(variant, locale);
               const purchasable = isVariantInStock(variant) && priced;
               const disabled = !purchasable || isPending;
               const optionLabel = variant.size_name || variant.size?.label || variant.sku;
-              const price = formatBackendAmount(variant.price, locale);
+              const price = formatVariantPrice(variant, locale);
 
               return (
                 <button

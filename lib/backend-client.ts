@@ -126,7 +126,53 @@ type BackendFetchOptions = Omit<
   headers?: HeadersInit;
   /** Detail used when the backend fails without a JSON body. */
   fallbackDetail?: string;
+  /** Optional upstream timeout in milliseconds. */
+  timeoutMs?: number;
 };
+
+function isTimeoutError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  );
+}
+
+function isNetworkError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  if (!(error instanceof Error)) return false;
+  const code = (error as Error & { code?: unknown }).code;
+  return (
+    typeof code === "string" &&
+    (code.startsWith("ECONN") ||
+      code === "ENOTFOUND" ||
+      code === "EHOSTUNREACH" ||
+      code === "ETIMEDOUT" ||
+      code === "UND_ERR_SOCKET")
+  );
+}
+
+function buildRequestSignal(
+  signal: AbortSignal | null | undefined,
+  timeoutMs: number | undefined,
+): AbortSignal | null | undefined {
+  if (
+    !timeoutMs ||
+    timeoutMs <= 0 ||
+    typeof AbortSignal === "undefined" ||
+    typeof AbortSignal.timeout !== "function"
+  ) {
+    return signal;
+  }
+
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  if (!signal) return timeoutSignal;
+
+  if (typeof AbortSignal.any === "function") {
+    return AbortSignal.any([signal, timeoutSignal]);
+  }
+
+  return timeoutSignal;
+}
 
 export async function backendFetch(
   req: NextRequest,
@@ -134,9 +180,17 @@ export async function backendFetch(
   options: BackendFetchOptions = {},
 ): Promise<NextResponse> {
   try {
+    const {
+      body: inputBody,
+      headers: inputHeaders,
+      fallbackDetail,
+      timeoutMs,
+      signal: inputSignal,
+      ...requestInit
+    } = options;
 
     const method = (
-      options.method ?? "GET"
+      requestInit.method ?? "GET"
     ).toString().toUpperCase();
 
     let cookieHeader =
@@ -194,7 +248,7 @@ export async function backendFetch(
     // ----------------------------------------
 
     const headers = new Headers(
-      options.headers,
+      inputHeaders,
     );
     
     headers.set("Referer", referer ?? frontend ?? "");
@@ -208,10 +262,11 @@ export async function backendFetch(
     }
 
     // Only set JSON content type when body exists
-    // and caller hasn't already specified it.
+    // and caller hasn't already specified it. FormData bodies carry their
+    // own boundary, so Content-Type must be left to fetch.
     if (
-      options.body !== undefined &&
-      !(options.body instanceof FormData) &&
+      inputBody !== undefined &&
+      !(inputBody instanceof FormData) &&
       !headers.has("Content-Type")
     ) {
       headers.set(
@@ -226,16 +281,16 @@ export async function backendFetch(
 
     let body: BodyInit | undefined;
 
-    if (options.body !== undefined) {
+    if (inputBody !== undefined) {
       if (
-        typeof options.body === "string" ||
-        options.body instanceof FormData ||
-        options.body instanceof Blob ||
-        options.body instanceof ArrayBuffer
+        typeof inputBody === "string" ||
+        inputBody instanceof FormData ||
+        inputBody instanceof Blob ||
+        inputBody instanceof ArrayBuffer
       ) {
-        body = options.body;
+        body = inputBody;
       } else {
-        body = JSON.stringify(options.body);
+        body = JSON.stringify(inputBody);
       }
     }
 
@@ -243,13 +298,16 @@ export async function backendFetch(
     // Backend request
     // ----------------------------------------
 
+    const signal = buildRequestSignal(inputSignal, timeoutMs);
+
     const response = await fetch(
       `${backend}${path}`,
       {
-        ...options,
+        ...requestInit,
         method,
         headers,
         body,
+        ...(signal ? { signal } : {}),
         cache: "no-store",
       },
     );
@@ -289,8 +347,8 @@ export async function backendFetch(
 
     const payload =
       data ??
-      (!response.ok && options.fallbackDetail
-        ? { detail: options.fallbackDetail }
+      (!response.ok && fallbackDetail
+        ? { detail: fallbackDetail }
         : null);
 
     const nextResponse = NextResponse.json(
@@ -317,6 +375,20 @@ export async function backendFetch(
     return nextResponse;
   } catch (error) {
     console.error("backendFetch error:", error);
+
+    if (isTimeoutError(error)) {
+      return NextResponse.json(
+        { detail: apiFallback(req, "timeout") },
+        { status: 504 },
+      );
+    }
+
+    if (isNetworkError(error)) {
+      return NextResponse.json(
+        { detail: apiFallback(req, "upstream") },
+        { status: 502 },
+      );
+    }
 
     return NextResponse.json(
       {

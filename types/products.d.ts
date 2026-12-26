@@ -34,6 +34,9 @@ export interface ProductVariant {
   size_name: string;
   price: number | null;
   compare_price: number | null;
+  /** USD equivalent returned by the backend for non-Persian locales. */
+  price_usd?: string | null;
+  compare_price_usd?: string | null;
   stock: number;
   is_active: boolean;
 }

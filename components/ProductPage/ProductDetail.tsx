@@ -12,7 +12,15 @@ import { useAddCartItem } from "@/lib/cart";
 import { useWishlistToggle } from "@/lib/wishlist";
 import { useRecentlyViewed } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount, parseBackendAmount } from "@/lib/price";
+import type { Locale } from "@/lib/i18n/config";
+import {
+  formatVariantComparePrice,
+  formatVariantPrice,
+  getVariantComparePrice,
+  getVariantPrice,
+  parseBackendAmount,
+  variantHasDisplayPrice,
+} from "@/lib/price";
 import type { Product } from "@/types/singleProduct";
 import type {
   Product as ProductSummary,
@@ -31,11 +39,13 @@ import ProductActions from "./ProductActions";
 import ProductAccordion from "./ProductAccordion";
 import ProductMobileBar from "./ProductMobileBar";
 
-function findInitialVariant(variants: ProductVariant[]): ProductVariant | undefined {
+function findInitialVariant(
+  variants: ProductVariant[],
+  locale: Locale,
+): ProductVariant | undefined {
   return (
     variants.find(
-      (variant) =>
-        isVariantInStock(variant) && parseBackendAmount(variant.price) !== null,
+      (variant) => isVariantInStock(variant) && variantHasDisplayPrice(variant, locale),
     ) ?? findFirstAvailableVariant(variants)
   );
 }
@@ -75,7 +85,7 @@ export default function ProductDetail({
   }, [description, t]);
 
   const [selectedSize, setSelectedSize] = useState<ProductVariant["size_name"] | null>(
-    () => findInitialVariant(variants)?.size_name ?? null,
+    () => findInitialVariant(variants, locale)?.size_name ?? null,
   );
   const [qty, setQty] = useState(1);
   const [stockMessage, setStockMessage] = useState<string | null>(null);
@@ -86,10 +96,12 @@ export default function ProductDetail({
   const selectedVariant = selectedSize
     ? variants.find((variant) => variant.size_name === selectedSize)
     : undefined;
-  const selectedPrice = formatBackendAmount(selectedVariant?.price, locale);
-  const selectedPriceNumber = parseBackendAmount(selectedVariant?.price);
-  const comparePriceNumber = parseBackendAmount(selectedVariant?.compare_price);
-  const comparePrice = formatBackendAmount(selectedVariant?.compare_price, locale);
+  const selectedPrice = formatVariantPrice(selectedVariant, locale);
+  const selectedPriceNumber = parseBackendAmount(getVariantPrice(selectedVariant, locale));
+  const comparePriceNumber = parseBackendAmount(
+    getVariantComparePrice(selectedVariant, locale),
+  );
+  const comparePrice = formatVariantComparePrice(selectedVariant, locale);
   const purchasableVariant =
     selectedVariant &&
     isVariantInStock(selectedVariant) &&

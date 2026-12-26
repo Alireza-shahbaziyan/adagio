@@ -35,7 +35,7 @@ export default function HomeWhyChoose({ locale }: { locale: Locale }) {
       title: t("whWhySupplyTitle"),
       description: t("whWhySupplyDesc"),
       icon: <ArrowsClockwise size={24} weight="bold" aria-hidden="true" />,
-      iconClassName: "bg-brand-navy text-brand-copper",
+      iconClassName: "bg-brand-navy text-brand-orange-light",
     },
   ];
 

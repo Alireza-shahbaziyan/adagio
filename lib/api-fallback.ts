@@ -2,7 +2,13 @@ import type { NextRequest } from "next/server";
 
 import { isLocale, type Locale } from "@/lib/i18n/config";
 
-type FallbackKind = "generic" | "invalid" | "csrf" | "server";
+type FallbackKind =
+  | "generic"
+  | "invalid"
+  | "csrf"
+  | "server"
+  | "timeout"
+  | "upstream";
 
 const FALLBACKS: Record<FallbackKind, Record<Locale, string>> = {
   generic: {
@@ -28,6 +34,18 @@ const FALLBACKS: Record<FallbackKind, Record<Locale, string>> = {
     en: "The server encountered an error.",
     ar: "حدث خطأ في الخادم.",
     ru: "На сервере произошла ошибка.",
+  },
+  timeout: {
+    fa: "مهلت ارتباط با سرور به پایان رسید.",
+    en: "The server took too long to respond.",
+    ar: "انتهت مهلة انتظار الخادم.",
+    ru: "Истекло время ожидания ответа сервера.",
+  },
+  upstream: {
+    fa: "ارتباط با سرور برقرار نشد.",
+    en: "Could not reach the server.",
+    ar: "تعذّر الاتصال بالخادم.",
+    ru: "Не удалось подключиться к серверу.",
   },
 };
 

@@ -1,5 +1,6 @@
-import { parseBackendAmount, type BackendAmount } from "@/lib/price";
+import { getVariantPrice, parseBackendAmount, type BackendAmount } from "@/lib/price";
 import type { Product, ProductVariant } from "@/types/products";
+import type { Locale } from "@/lib/i18n/config";
 import { findFirstAvailableVariant, isVariantInStock } from "@/utils/variant";
 
 const WEIGHT_UNIT_PATTERN = new RegExp(
@@ -101,13 +102,20 @@ export function getPricePerKilogram(
 }
 
 /** Chooses the variant shown on a product card, preferring purchasable, priced options. */
-export function selectDisplayVariant(product: Product): ProductVariant | null {
+export function selectDisplayVariant(
+  product: Product,
+  locale: Locale = "fa",
+): ProductVariant | null {
   const variants = product.variants ?? [];
   return (
     variants.find(
-      (variant) => isVariantInStock(variant) && parseBackendAmount(variant.price) !== null,
+      (variant) =>
+        isVariantInStock(variant) &&
+        parseBackendAmount(getVariantPrice(variant, locale)) !== null,
     ) ??
-    variants.find((variant) => parseBackendAmount(variant.price) !== null) ??
+    variants.find(
+      (variant) => parseBackendAmount(getVariantPrice(variant, locale)) !== null,
+    ) ??
     findFirstAvailableVariant(variants) ??
     variants[0] ??
     null

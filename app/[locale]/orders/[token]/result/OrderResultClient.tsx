@@ -7,7 +7,7 @@ import { useOrder } from "@/lib/checkout";
 import OrderStatusBadge from "@/components/Orders/OrderStatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import { formatOrderAmount } from "@/lib/price";
 
 export default function OrderResultClient({
   token,
@@ -51,7 +51,7 @@ export default function OrderResultClient({
   const showSuccessUI = isPaid;
   const showFailedUI =
     isCancelled || isExpired || (isPendingPayment && initialStatus === "failed");
-  const total = formatBackendAmount(order.total_amount, locale);
+  const total = formatOrderAmount(order.total_amount, locale);
 
   return (
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-8 md:pt-12">

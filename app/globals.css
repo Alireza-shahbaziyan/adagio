@@ -80,8 +80,11 @@
 
   /* Dark Premium — Balanced brand palette */
   --color-brand-navy: #111522;
-  --color-brand-oxblood: #491426;
-  --color-brand-copper: #a65f48;
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-orange-hover: var(--brand-orange-hover);
+  --color-brand-orange-active: var(--brand-orange-active);
+  --color-brand-orange-light: var(--brand-orange-light);
+  --color-brand-orange-light-hover: var(--brand-orange-light-hover);
   --color-brand-platinum: #c7cad2;
   --color-brand-obsidian: #0b0d14;
   --color-brand-navy-surface: #151927;
@@ -115,14 +118,22 @@
 
 :root,
 [data-theme="light"] {
+  /* Jolfa brand orange scale (all derived from #C44900) */
+  --brand-orange: #c44900;
+  --brand-orange-hover: #a63e00;
+  --brand-orange-active: #843200;
+  --brand-orange-light: #f08a4f;
+  --brand-orange-light-hover: #f7a06c;
+
   --background: #ffffff;
   --surface: #f3f4f6;
   --surface-elevated: #ffffff;
   --surface-hover: #e9eaee;
-  --primary: #491426;
+  --primary: #c44900;
   --primary-foreground: #ffffff;
-  --accent: #914a36;
-  --accent-hover: #783b2c;
+  --accent: #c44900;
+  --accent-hover: #a63e00;
+  --accent-active: #843200;
   --accent-foreground: #ffffff;
   --text: #151927;
   --text-secondary: #555966;
@@ -130,12 +141,12 @@
   --text-inverse: #ffffff;
   --border: #e2e4e9;
   --border-strong: #c7cad2;
-  --focus-ring: #914a36;
+  --focus-ring: #c44900;
   --success: #287653;
   --warning: #98621b;
   --error: #b33d48;
 
-  --button-primary-bg: #914a36;
+  --button-primary-bg: #c44900;
   --button-primary-fg: #ffffff;
   --button-secondary-bg: transparent;
   --button-secondary-fg: #151927;
@@ -149,9 +160,9 @@
 
   --action-bg: var(--button-primary-bg);
   --action-fg: var(--button-primary-fg);
-  --action-hover-bg: var(--accent-hover);
+  --action-hover-bg: var(--brand-orange-hover);
   --action-hover-fg: #ffffff;
-  --action-active-bg: var(--primary);
+  --action-active-bg: var(--brand-orange-active);
   --action-active-fg: #ffffff;
   --action-disabled-bg: var(--surface);
   --action-disabled-fg: var(--text-muted);
@@ -166,7 +177,7 @@
 
   --link: var(--accent);
   --link-hover: var(--accent-hover);
-  --link-active: var(--primary);
+  --link-active: var(--accent-active);
   --link-visited: var(--text-secondary);
 
   --focus-outer: var(--focus-ring);
@@ -205,9 +216,9 @@
   --destructive-foreground: #ffffff;
   --input: var(--border-strong);
   --ring: var(--focus-ring);
-  --chart-1: #914a36;
-  --chart-2: #491426;
-  --chart-3: #a65f48;
+  --chart-1: #c44900;
+  --chart-2: #843200;
+  --chart-3: #f08a4f;
   --chart-4: #111522;
   --chart-5: #c7cad2;
   --radius: 0.75rem;
@@ -227,10 +238,11 @@
   --surface: #151927;
   --surface-elevated: #202536;
   --surface-hover: #292f40;
-  --primary: #491426;
+  --primary: #c44900;
   --primary-foreground: #ffffff;
-  --accent: #c1846e;
-  --accent-hover: #d0947d;
+  --accent: #f08a4f;
+  --accent-hover: #f7a06c;
+  --accent-active: #f7a06c;
   --accent-foreground: #151927;
   --text: #f4f4f6;
   --text-secondary: #c7cad2;
@@ -238,12 +250,12 @@
   --text-inverse: #ffffff;
   --border: #292e3d;
   --border-strong: #42495a;
-  --focus-ring: #c1846e;
+  --focus-ring: #f08a4f;
   --success: #65b98f;
   --warning: #e5b45c;
   --error: #e47c83;
 
-  --button-primary-bg: #a65f48;
+  --button-primary-bg: #c44900;
   --button-primary-fg: #ffffff;
   --button-secondary-bg: transparent;
   --button-secondary-fg: #f4f4f6;
@@ -257,9 +269,9 @@
 
   --action-bg: var(--button-primary-bg);
   --action-fg: var(--button-primary-fg);
-  --action-hover-bg: #914a36;
+  --action-hover-bg: var(--brand-orange-hover);
   --action-hover-fg: #ffffff;
-  --action-active-bg: var(--primary);
+  --action-active-bg: var(--brand-orange-active);
   --action-active-fg: #ffffff;
   --action-disabled-bg: var(--surface-hover);
   --action-disabled-fg: var(--text-muted);
@@ -274,7 +286,7 @@
 
   --link: var(--accent);
   --link-hover: var(--accent-hover);
-  --link-active: var(--accent-hover);
+  --link-active: var(--accent-active);
   --link-visited: var(--text-secondary);
 
   --focus-outer: var(--focus-ring);
@@ -313,10 +325,10 @@
   --destructive-foreground: #0b0d14;
   --input: var(--border-strong);
   --ring: var(--focus-ring);
-  --chart-1: #c1846e;
-  --chart-2: #a65f48;
-  --chart-3: #c7cad2;
-  --chart-4: #f4f4f6;
+  --chart-1: #f08a4f;
+  --chart-2: #c44900;
+  --chart-3: #f7a06c;
+  --chart-4: #c7cad2;
   --chart-5: #a1a5b2;
   --radius: 0.75rem;
   --sidebar: var(--surface);
@@ -329,21 +341,18 @@
   --sidebar-ring: var(--focus-ring);
 }
 
-/* Locale-aware font stacks. Persian and Arabic are RTL and use the existing
-   local Persian faces / Noto Sans Arabic; English is Playfair Display + DM Sans;
-   Russian is Manrope for both display and interface text. These tokens live on
+/* Locale-aware font stacks. Persian and Arabic are RTL and share the same
+   local Persian faces; English is Playfair Display + DM Sans; Russian is
+   Manrope for both display and interface text. These tokens live on
    html[lang] only so nested light-theme helpers never reset locale typography. */
 html {
   --font-body: var(--font-inter), "Segoe UI", Arial, sans-serif;
   --font-display: var(--font-inter), "Segoe UI", Arial, sans-serif;
 }
-html[lang="fa"] {
+html[lang="fa"],
+html[lang="ar"] {
   --font-body: var(--font-yekanBakhFontForFarsiChar), "Segoe UI", Tahoma, Arial, sans-serif;
   --font-display: var(--font-gofteh), var(--font-yekanBakhFontForFarsiChar), "Segoe UI", Tahoma, sans-serif;
-}
-html[lang="ar"] {
-  --font-body: var(--font-noto-sans-arabic), "Segoe UI", Tahoma, Arial, sans-serif;
-  --font-display: var(--font-noto-sans-arabic), "Segoe UI", Tahoma, Arial, sans-serif;
 }
 html[lang="en"] {
   --font-body: var(--font-dm-sans), "Segoe UI", Arial, sans-serif;

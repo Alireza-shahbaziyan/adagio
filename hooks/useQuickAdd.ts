@@ -7,7 +7,7 @@ import { ApiClientError } from "@/lib/api-client";
 import { useAddCartItem } from "@/lib/cart";
 import { useAppState } from "@/lib/app-state";
 import { useI18n } from "@/lib/i18n/client";
-import { parseBackendAmount } from "@/lib/price";
+import { getVariantPrice, parseBackendAmount } from "@/lib/price";
 import type { Product, ProductVariant } from "@/types/products";
 import { getPurchasableVariants, isVariantInStock } from "@/utils/variant";
 
@@ -20,16 +20,16 @@ const DEFAULT_QUANTITY = 1;
 export function useQuickAdd(product: Product) {
   const router = useRouter();
   const { showToast } = useAppState();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const addCartItem = useAddCartItem();
   const [isSizeSheetOpen, setSizeSheetOpen] = useState(false);
 
   const purchasableVariants = useMemo(
     () =>
       getPurchasableVariants(product.variants).filter(
-        (variant) => parseBackendAmount(variant.price) !== null,
+        (variant) => parseBackendAmount(getVariantPrice(variant, locale)) !== null,
       ),
-    [product.variants],
+    [product.variants, locale],
   );
 
   const addVariant = useCallback(
@@ -41,7 +41,7 @@ export function useQuickAdd(product: Product) {
         return;
       }
 
-      if (parseBackendAmount(variant.price) === null) {
+      if (parseBackendAmount(getVariantPrice(variant, locale)) === null) {
         showToast(t("productUnavailablePriceToast"));
         return;
       }
@@ -80,7 +80,7 @@ export function useQuickAdd(product: Product) {
         },
       );
     },
-    [addCartItem, product.title, router, showToast, t],
+    [addCartItem, locale, product.title, router, showToast, t],
   );
 
   const quickAdd = useCallback(() => {

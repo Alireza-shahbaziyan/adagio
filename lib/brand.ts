@@ -10,10 +10,33 @@ export const BRAND = {
   roasteryImagePath: "/jolfa-coffe/Factory/factory-2.webp",
 } as const;
 
+/** Converts a brand hex color to an alpha-composited CSS color. */
+export function withBrandAlpha(hex: string, alpha: number): string {
+  const normalized = hex.replace("#", "").trim();
+  const full =
+    normalized.length === 3
+      ? normalized
+          .split("")
+          .map((character) => `${character}${character}`)
+          .join("")
+      : normalized.slice(0, 6);
+  const value = Number.parseInt(full, 16);
+  if (!Number.isFinite(value)) return hex;
+
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
 export const BRAND_PALETTE = {
   navy: "#111522",
-  oxblood: "#491426",
-  copper: "#A65F48",
+  /** Primary brand accent. */
+  orange: "#C44900",
+  orangeHover: "#A63E00",
+  orangeActive: "#843200",
+  orangeLight: "#F08A4F",
+  orangeLightHover: "#F7A06C",
   platinum: "#C7CAD2",
   obsidian: "#0B0D14",
   navySurface: "#151927",

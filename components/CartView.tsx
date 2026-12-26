@@ -7,7 +7,7 @@ import { Trash2 } from "lucide-react";
 
 import { useCart, useRemoveCartItem, useUpdateCartItem } from "@/lib/cart";
 import { useI18n } from "@/lib/i18n/client";
-import { formatBackendAmount } from "@/lib/price";
+import { formatCartItemPrice, formatCartTotal } from "@/lib/price";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -147,7 +147,7 @@ export default function CartView() {
   }
 
   const mutating = updateItem.isPending || removeItem.isPending;
-  const total = formatBackendAmount(cart?.total_price, locale);
+  const total = formatCartTotal(cart, locale);
 
   return (
     <div className="page-container max-w-4xl pb-20 pt-4 md:pt-8">
@@ -164,7 +164,7 @@ export default function CartView() {
       <h2 className="mb-4 text-lg font-bold text-ink">{t("cartItemsTitle")}</h2>
       <div className="flex flex-col gap-4">
         {items.map((item) => {
-          const unitPrice = formatBackendAmount(item.price, locale);
+          const unitPrice = formatCartItemPrice(item, locale);
           return (
             <div
               key={item.sku}

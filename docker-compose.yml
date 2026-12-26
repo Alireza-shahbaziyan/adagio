@@ -21,7 +21,7 @@ services:
       SEO_REVALIDATE_SECRET: ${SEO_REVALIDATE_SECRET}
 
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
 
     restart: unless-stopped
 

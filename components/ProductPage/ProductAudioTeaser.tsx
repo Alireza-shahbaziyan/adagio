@@ -6,6 +6,7 @@ import { Pause, Play, Volume2, VolumeX } from "lucide-react";
 import type WaveSurfer from "wavesurfer.js";
 
 import { useI18n } from "@/lib/i18n/client";
+import { BRAND_PALETTE, withBrandAlpha } from "@/lib/brand";
 import { useTheme } from "@/lib/theme";
 import type { Audio } from "@/types/products";
 
@@ -41,8 +42,10 @@ export default function ProductAudioTeaser({ audio }: { audio: Audio | null }) {
       if (cancelled || !waveformRef.current) return;
       const wavesurfer = WaveSurfer.create({
         container: waveformRef.current,
-        waveColor: isDark ? "rgba(193, 132, 110, 0.35)" : "rgba(145, 74, 54, 0.25)",
-        progressColor: isDark ? "#C1846E" : "#914A36",
+        waveColor: isDark
+          ? withBrandAlpha(BRAND_PALETTE.orangeLight, 0.35)
+          : withBrandAlpha(BRAND_PALETTE.orange, 0.25),
+        progressColor: isDark ? BRAND_PALETTE.orangeLight : BRAND_PALETTE.orange,
         cursorWidth: 0,
         barWidth: 2,
         barGap: 2,
